@@ -12,6 +12,8 @@ export const ParameterTypeSchema = v.picklist([
   "TA",
   /** TD Temperature Dew Point, in Kelvin */
   "TD",
+  /** DSL Dry Snowfall Level, in meters */
+  "DSL",
   /** TSS Temperature Snow Surface, in Kelvin */
   "TSS",
   /** TSG Temperature Surface Ground, in Kelvin */

@@ -33,6 +33,7 @@ type LineaViewType = "station" | "winter";
  * - `showsurfacehoarseries` {boolean} - When present, display a series which shows the surface hoar potential
  * - `showexport` - toggles if the export button is shown
  * - `showinteractiveblogexport` - toggles if the export for the interactive blog button is shown, just in combination with `showexport`
+ * - `activatedrysnowfalllevel` - activate the dry snowfall level calculation
  * - `forecast` {string} - Optional JSON-encoded forecast object, or an array of them with one entry per station. A single object
  *    or an array with one entry applies to all stations. Use `null` in an array to skip forecast for specific stations. A forecast object has:
  *    - `latlong` - coordinates (`"lat,lon"` or `[lat, lon]`) to fetch the GeoSphere forecast for, which loads lazily when navigating past

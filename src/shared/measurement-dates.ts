@@ -743,6 +743,8 @@ export class MeasurementDatesPlugin {
       return "%";
     } else if (seriesLabel == i18n.message("linea:parameter:ISWR")) {
       return "W∕m²";
+    } else if (seriesLabel == i18n.message("linea:parameter:DSL")) {
+      return "m";
     } else if (seriesLabel == i18n.message("linea:parameter:DW")) {
       return "°";
     } else if (seriesLabel == i18n.message("linea:parameter:NS")) {

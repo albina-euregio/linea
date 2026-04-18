@@ -149,6 +149,7 @@ export class LineaExportModal extends AbstractExportModal {
           if (lc.plotnames[index] === i18n.message("linea:plotnames:temperature")) {
             set("TA", this.#getSeriesData(plot, i18n.message("linea:parameter:TA")));
             set("TD", this.#getSeriesData(plot, i18n.message("linea:parameter:TD")));
+            set("DSL", this.#getSeriesData(plot, i18n.message("linea:parameter:DSL")));
             set("TSS", this.#getSeriesData(plot, i18n.message("linea:parameter:TSS")));
           } else if (lc.plotnames[index] === i18n.message("linea:plotnames:wind")) {
             set("VW", this.#getSeriesData(plot, i18n.message("linea:parameter:VW")));

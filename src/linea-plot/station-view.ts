@@ -22,18 +22,31 @@ export class StationView extends LineaView {
   private savedEndDate: Temporal.ZonedDateTime | undefined;
   private savedDateFormat: string = "";
   private showSurfaceHoarSeries: boolean = false;
+  private activateDrySnowfallLevel: boolean = false;
   private measuredMaxTime: number = -Infinity;
   private forecastMaxTime: number = -Infinity;
   private forecastLoaded: boolean = false;
   private forecastLoadPromise: Promise<void> | undefined;
   private forecastOptions: (ForecastOption | undefined)[] = [];
 
-  constructor(backgroundColors: string[] = [], lineaplot: LineaPlot) {
+  constructor(
+    backgroundColors: string[] = [],
+    lineaplot: LineaPlot,
+    activateDrySnowfallLevel: boolean = false,
+  ) {
     super(backgroundColors, lineaplot);
     this.showSurfaceHoarSeries = this.lineaplot.hasAttribute("showsurfacehoarseries");
+    this.activateDrySnowfallLevel =
+      this.lineaplot.hasAttribute("activatedrysnowfalllevel") || activateDrySnowfallLevel;
     this.forecastOptions = this.lineaplot.hasAttribute("forecast")
       ? parseForecast(this.lineaplot.getAttribute("forecast"))
       : parseForecastLatLon(this.lineaplot.getAttribute("forecast-latlon"));
+    this.onKeyDown((e) => {
+      if (e.key == "t" && this.activateDrySnowfallLevel) {
+        for (const chart of this.charts) (chart as LineaChart).toggleTemperatureAxisMode?.();
+        return true;
+      }
+    });
   }
 
   /**
@@ -57,6 +70,7 @@ export class StationView extends LineaView {
         this.results.length > 1 ? (this.backgroundColors[i] ?? "#00000000") : "#00000000",
         this.#getForecastOptionForStation(Number(i)),
         this.measurementSelection,
+        this.activateDrySnowfallLevel,
       );
       this.charts.push(lc);
     }
