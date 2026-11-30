@@ -707,6 +707,10 @@ export class LineaPlot extends HTMLElement {
   async #updateLazySrcHint(stationView: StationView) {
     const urls = stationView.getDataURLs("lazysrc");
     const available = await Promise.all(urls.map((url) => isDataAvailable(url)));
+    // the stations may have changed in the meantime, see #loadViews
+    if (stationView !== this.lineaViews.get("station")) {
+      return;
+    }
     const blocking = available.some(Boolean)
       ? stationView.results.filter((_, i) => !available[i]).map((r) => r.station)
       : [];
