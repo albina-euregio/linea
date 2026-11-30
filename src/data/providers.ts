@@ -235,4 +235,10 @@ export const PROVIDERS = new MultiDataProvider("LINEA", [
     ["IT-34"],
     async () => new (await import("./belluno-data")).BellunoDataProvider(),
   ),
+
+  new LazyDataProvider(
+    "ARANTEC",
+    ["ES-CT-L", "ES-AR"],
+    async () => new (await import("./arantec-data")).ArantecDataProvider(),
+  ),
 ]);
