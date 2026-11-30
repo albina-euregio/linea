@@ -11,6 +11,7 @@ import { LineaPlot } from "./linea-plot";
 import { i18n } from "./i18n";
 import { FeatureSchema, type Feature } from "./schema/listing";
 import { PROVIDERS } from "./data/providers";
+import { markDataUnavailable } from "./data/data-availability";
 import { profile, profileAsync, profileUntilPaint } from "./shared/profiler";
 import { MeasurementSelection } from "./shared/measurement-dates";
 import { KeyDispatcher, type KeyHandler } from "./shared/key-dispatcher";
@@ -108,7 +109,13 @@ export abstract class LineaView {
     }
 
     const results = new StationDataArray();
-    const data$ = this.#features.map((f) => PROVIDERS.fetchStationData(f, dataURLsIndex));
+    const data$ = this.#features.map((f) =>
+      PROVIDERS.fetchStationData(f, dataURLsIndex).catch((e: unknown) => {
+        // don't offer (or fetch) this file again, e.g. the winter view or lazy data
+        markDataUnavailable(f.properties.dataURLs[dataURLsIndex]);
+        throw e;
+      }),
+    );
     const data = await profileAsync(`fetch ${attribute}`, () => Promise.all(data$));
     results.push(...data);
     const detail = { points: data.map((d) => d.timestamps.length) };

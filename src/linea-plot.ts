@@ -7,29 +7,9 @@ import { WinterView } from "./linea-plot/winter-view";
 import type { LineaView } from "./linea-view";
 import { StationView } from "./linea-plot/station-view";
 import { KeyDispatcher, type KeyHandler } from "./shared/key-dispatcher";
+import { isDataAvailable } from "./data/data-availability";
 
 type LineaViewType = "station" | "winter";
-
-const dataAvailabilityCache = new Map<string, Promise<boolean>>();
-
-/**
- * Checks (via HEAD request) whether a data file is available to this browser.
- * Results are cached per URL for the lifetime of the page.
- */
-function isDataAvailable(url: string | undefined): Promise<boolean> {
-  if (!url) {
-    return Promise.resolve(false);
-  }
-  let available = dataAvailabilityCache.get(url);
-  if (!available) {
-    available = fetch(url, { method: "HEAD" }).then(
-      (r) => r.ok,
-      () => false,
-    );
-    dataAvailabilityCache.set(url, available);
-  }
-  return available;
-}
 
 /**
  * LineaPlot Web Component
