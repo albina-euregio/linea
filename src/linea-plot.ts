@@ -253,6 +253,8 @@ export class LineaPlot extends HTMLElement {
         this.removeChild(chart);
       }
     }
+    this.#errorMessage?.remove();
+    this.#errorMessage = undefined;
 
     this.lineaViews = new Map();
     if (!this.hasAttribute("showonlywinter")) {
@@ -279,13 +281,28 @@ export class LineaPlot extends HTMLElement {
     } catch (error: any) {
       if (error === "Empty src array!") {
         console.warn("No data to load for the " + this.#getCurrentViewKey() + " view");
+        this.#showError(i18n.message("linea:error:nosrc"));
       } else {
         console.error(error);
+        this.#showError(i18n.message("linea:error:loadfailed"));
       }
       return;
     }
     this.view.onSwitchTo();
     this.view.show();
+  }
+
+  #errorMessage: HTMLElement | undefined;
+
+  /**
+   * Shows an error message in place of the charts, e.g. if the src data could not be loaded
+   */
+  #showError(message: string) {
+    this.#errorMessage ??= document.createElement("p");
+    this.#errorMessage.className = "linea-error";
+    this.#errorMessage.setAttribute("role", "alert");
+    this.#errorMessage.textContent = message;
+    this.appendChild(this.#errorMessage);
   }
 
   /**
