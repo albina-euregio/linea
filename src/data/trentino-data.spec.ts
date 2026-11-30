@@ -47,6 +47,7 @@ test("Meteotrentino station listing", async () => {
   expect(features[0].properties).toMatchObject({
     name: "Ala (Maso Le Pozze)",
     shortName: "T0405",
+    microRegionID: "IT-32-TN",
     altitude: 170,
     startYear: "2012",
     dataProviderID: "IT-32-TN",
