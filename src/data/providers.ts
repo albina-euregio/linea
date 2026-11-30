@@ -74,7 +74,7 @@ export class MultiDataProvider implements LineaDataProvider {
 
 export const ALBINA = new SmetDataProvider(
   "ALBINA",
-  ["AT-07", "IT-32-BZ", "IT-32-TN"],
+  ["AT-07"],
   "https://static.avalanche.report/weather_stations/linea.geojson.gz",
   (id) => [
     `https://wiski.tirol.gv.at/lawine/grafiken/smet/woche/${id}.smet.gz`,
