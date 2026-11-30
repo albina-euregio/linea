@@ -258,16 +258,7 @@ export class LineaPlot extends HTMLElement {
 
     this.lineaViews = new Map();
     if (!this.hasAttribute("showonlywinter")) {
-      const stationView = new StationView(this.backgroundColors, this);
-      if (this.hasAttribute("showdatepicker") && this.daterange) {
-        this.daterange.addEventListener("focus", async () => {
-          await this.#fetchLazySrc();
-          if (this.dp && !this.dp.visible && document.activeElement === this.daterange) {
-            this.dp.show();
-          }
-        });
-      }
-      this.lineaViews.set("station", stationView);
+      this.lineaViews.set("station", new StationView(this.backgroundColors, this));
     }
     this.lineaViews.set("winter", new WinterView(this.backgroundColors, this));
 
@@ -657,6 +648,17 @@ export class LineaPlot extends HTMLElement {
       container: this,
       autoClose: true,
       showEvent: "none",
+    });
+
+    // registered once here (not per #loadViews), #fetchLazySrc uses the current station view
+    this.daterange.addEventListener("focus", async () => {
+      if (this.hasAttribute("showonlywinter")) {
+        return;
+      }
+      await this.#fetchLazySrc();
+      if (this.dp && !this.dp.visible && document.activeElement === this.daterange) {
+        this.dp.show();
+      }
     });
 
     //AirDatepicker on mobile devices has problems with focusing the input field, so we add a touchstart listener
