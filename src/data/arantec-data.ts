@@ -138,7 +138,7 @@ const SeriesSchema = v.object({
 });
 
 export class ArantecDataProvider implements LineaDataProvider {
-  readonly dataProviderID = "ES-CT-L";
+  readonly dataProviderID = "ARANTEC";
   readonly regions = ["ES-CT-L"];
   readonly #tokens = new Map<string, Promise<string>>();
 

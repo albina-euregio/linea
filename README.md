@@ -59,6 +59,7 @@ Station counts as of 2026-10-06.
 | Provider ID     | Region ID(s)              | Stations | GeoJSON URL                                                                                                                   |
 | --------------- | ------------------------- | -------: | ----------------------------------------------------------------------------------------------------------------------------- |
 | ALBINA          | AT-07, IT-32-BZ, IT-32-TN |      405 | https://static.avalanche.report/weather_stations/linea.geojson.gz                                                             |
+| ARANTEC         | ES-CT-L                   |        8 | no GeoJSON — Arantec/Ubidots public dashboards linked from https://lauegi.report/content/conditions/estacions.ES-CT-L/oc.html |
 | AT-02           | AT-02                     |       27 | https://smet.hydrographie.info/stations_ktn_destiny.geojson                                                                   |
 | AT-02-GEOSPHERE | AT-02                     |       37 | https://lawinen.at/smet/ktn/stations_ktn.geojson                                                                              |
 | AT-03           | AT-03                     |       81 | https://lawinen.at/smet/noe/stations_noe.geojson                                                                              |
@@ -68,7 +69,6 @@ Station counts as of 2026-10-06.
 | AT-07-GEOSPHERE | AT-07                     |       69 | https://lawinen.at/smet/tir/stations_tir.geojson                                                                              |
 | AT-08           | AT-08                     |       58 | https://lawinen.at/smet/vor/stations_vor.geojson                                                                              |
 | DE-BY           | DE-BY                     |       37 | https://lawinen.at/smet/bay/stations_bay.geojson                                                                              |
-| ES-CT-L         | ES-CT-L                   |        8 | no GeoJSON — Arantec/Ubidots public dashboards linked from https://lauegi.report/content/conditions/estacions.ES-CT-L/oc.html |
 | GEOSPHERE       | AT-01 … AT-09             |      288 | built dynamically from https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min (`output_format: geojson`)   |
 | IT-32-BZ        | IT-32-BZ                  |      120 | https://test-api-weather.services.siag.it/api/v2/station/data/geojson/stations.geojson                                        |
 | IT-34 (Belluno) | IT-34                     |      192 | no GeoJSON — XML source https://meteo.arpa.veneto.it/meteo/dati_meteo/xml/stazioni.xml                                        |
