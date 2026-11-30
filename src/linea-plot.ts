@@ -727,7 +727,7 @@ export class LineaPlot extends HTMLElement {
     }
     this.#lazySrcHint.textContent = i18n
       .message("linea:hint:nohistory")
-      .replace("{stations}", blocking.join(", "));
+      .replace("{stations}", () => blocking.join(", "));
   }
 
   async hasLazySrcs(): Promise<boolean> {
