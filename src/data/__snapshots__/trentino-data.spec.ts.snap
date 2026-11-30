@@ -17,6 +17,7 @@ exports[`Meteotrentino station listing 1`] = `
       "dataURLs": [
         "https://dati.meteotrentino.it/Service.asmx/GetSmetData?stazione=T0405&token=Euregio2026",
       ],
+      "microRegionID": "IT-32-TN",
       "name": "Ala (Maso Le Pozze)",
       "operator": "Meteotrentino",
       "operatorLicense": "CC BY 4.0",
@@ -42,6 +43,7 @@ exports[`Meteotrentino station listing 1`] = `
       "dataURLs": [
         "https://dati.meteotrentino.it/Service.asmx/GetSmetData?stazione=T0153&token=Euregio2026",
       ],
+      "microRegionID": "IT-32-TN",
       "name": "Ala (Ronchi)",
       "operator": "Meteotrentino",
       "operatorLicense": "CC BY 4.0",

@@ -62,6 +62,7 @@ export class MeteoTrentinoDataProvider extends SmetDataProvider {
             properties: {
               name: p.nome,
               shortName: p.codice,
+              microRegionID: "IT-32-TN",
               altitude: Number.isFinite(quota) ? quota : null,
               startYear: p.inizio?.trim().slice(0, 4) || null,
               operator: "Meteotrentino",
