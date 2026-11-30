@@ -140,7 +140,7 @@ export const PROVIDERS = new MultiDataProvider("LINEA", [
 
   new SmetDataProvider(
     "OEBB",
-    ["AT-02','AT-03' ,'AT-04' ,'AT-05' ,'AT-06' ,'AT-07' ,'AT-08"],
+    ["AT-02", "AT-03", "AT-04", "AT-05", "AT-06", "AT-07", "AT-08"],
     "https://oebb.infra.tbbm.at/smet/linea.geojson",
     (id) => [
       `https://oebb.infra.tbbm.at/smet/woche/${id}.smet.gz`,
