@@ -73,7 +73,7 @@ Station counts as of 2026-10-06.
 | IT-32-BZ        | IT-32-BZ       |      120 | https://geoservices.buergernetz.bz.it/services/meteo/v1/station/data/geojson/stations.geojson                                       |
 | IT-34 (Belluno) | IT-34          |      192 | no GeoJSON — XML source https://meteo.arpa.veneto.it/meteo/dati_meteo/xml/stazioni.xml                                              |
 | IT-36           | IT-36          |        8 | https://smet.hydrographie.info/stations_fvg_destiny.geojson                                                                         |
-| OEBB            | AT             |       81 | https://oebb.infra.tbbm.at/smet/linea.geojson                                                                                       |
+| OEBB            | AT-02 … AT-08  |       81 | https://oebb.infra.tbbm.at/smet/linea.geojson                                                                                       |
 | SI              | SI             |       32 | https://lawinen.at/smet/slo/stations_slo.geojson                                                                                    |
 | SLF             | CH, LI         |      208 | multiple, e.g. https://public-meas-data-v2.slf.ch/public/station-data/timepoint/SNOW_HEIGHT/current/geojson                         |
 
