@@ -89,11 +89,11 @@ export const PROVIDERS = new MultiDataProvider("LINEA", [
   new SmetDataProvider(
     "IT-32-BZ",
     ["IT-32-BZ"],
-    "https://test-api-weather.services.siag.it/api/v2/station/data/geojson/stations.geojson",
+    "https://geoservices.buergernetz.bz.it/services/meteo/v1/station/data/geojson/stations.geojson",
     (id) => [
-      `https://test-api-weather.services.siag.it/api/v2/station/data/smetweek/${id}.smet`,
-      `https://test-api-weather.services.siag.it/api/v2/station/data/smetyear/${id}.smet`,
-      `https://test-api-weather.services.siag.it/api/v2/station/data/smetwinterstats/${id}.smet`,
+      `https://geoservices.buergernetz.bz.it/services/meteo/v1/station/data/smetweek/${id}.smet`,
+      `https://geoservices.buergernetz.bz.it/services/meteo/v1/station/data/smetyear/${id}.smet`,
+      `https://geoservices.buergernetz.bz.it/services/meteo/v1/station/data/smetwinterstats/${id}.smet`,
     ],
   ),
 

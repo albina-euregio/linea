@@ -70,7 +70,7 @@ Station counts as of 2026-10-06.
 | AT-08           | AT-08                     |       58 | https://lawinen.at/smet/vor/stations_vor.geojson                                                                                    |
 | DE-BY           | DE-BY                     |       37 | https://lawinen.at/smet/bay/stations_bay.geojson                                                                                    |
 | GEOSPHERE       | AT-01 … AT-09             |      288 | built dynamically from https://dataset.api.hub.geosphere.at/v1/station/historical/tawes-v1-10min (`output_format: geojson`)         |
-| IT-32-BZ        | IT-32-BZ                  |      120 | https://test-api-weather.services.siag.it/api/v2/station/data/geojson/stations.geojson                                              |
+| IT-32-BZ        | IT-32-BZ                  |      120 | https://geoservices.buergernetz.bz.it/services/meteo/v1/station/data/geojson/stations.geojson                                       |
 | IT-34 (Belluno) | IT-34                     |      192 | no GeoJSON — XML source https://meteo.arpa.veneto.it/meteo/dati_meteo/xml/stazioni.xml                                              |
 | IT-36           | IT-36                     |        8 | https://smet.hydrographie.info/stations_fvg_destiny.geojson                                                                         |
 | OEBB            | AT                        |       81 | https://oebb.infra.tbbm.at/smet/linea.geojson                                                                                       |
