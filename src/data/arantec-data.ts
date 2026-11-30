@@ -14,7 +14,7 @@ export const URL = Object.freeze({
 });
 
 /**
- * Weather stations of Lauegi (Val d'Aran) published as public Arantec (Ubidots) dashboards,
+ * Weather stations of Lauegi (Val d'Aran) and Aragon published as public Arantec (Ubidots) dashboards,
  * see https://lauegi.report/content/conditions/estacions.ES-CT-L/oc.html
  */
 export type ArantecStation = {
@@ -24,6 +24,7 @@ export type ArantecStation = {
   dashboard: string;
   name: string;
   altitude: number;
+  region: string;
   operator: string;
   operatorLink: string;
 };
@@ -34,6 +35,7 @@ export const STATIONS: ArantecStation[] = [
     dashboard: "6hDHEndWXvOTyz8i3tO9TbSKEFtBD4Axfd8zNJfEx0Y",
     name: "Comalada",
     altitude: 2072,
+    region: "ES-CT-L",
     operator: "Conselh Generau d'Aran",
     operatorLink: "https://lauegi.report/",
   },
@@ -42,6 +44,7 @@ export const STATIONS: ArantecStation[] = [
     dashboard: "HOrMNAAEpqqyBZBWuWxV88fUdEKiic5yBbIZYcdb4To",
     name: "Flowcapt Comalada",
     altitude: 2155,
+    region: "ES-CT-L",
     operator: "Conselh Generau d'Aran",
     operatorLink: "https://lauegi.report/",
   },
@@ -50,6 +53,7 @@ export const STATIONS: ArantecStation[] = [
     dashboard: "_3OBUyogATCav4lakvIfUM_ODiXnzfQrvnZKybEJokU",
     name: "Cap deth Pòrt",
     altitude: 2230,
+    region: "ES-CT-L",
     operator: "Conselh Generau d'Aran",
     operatorLink: "https://lauegi.report/",
   },
@@ -58,6 +62,7 @@ export const STATIONS: ArantecStation[] = [
     dashboard: "hbZkEq5y2ryq2QGdXIdzExr-KbyQI6oqkcJIERkXZUg",
     name: "Colomèrs",
     altitude: 2558,
+    region: "ES-CT-L",
     operator: "Conselh Generau d'Aran",
     operatorLink: "https://lauegi.report/",
   },
@@ -66,6 +71,7 @@ export const STATIONS: ArantecStation[] = [
     dashboard: "zj859zAXU7U5rssZMumuKXTx1M2rnvIJ1_6gUipGmW4",
     name: "Bonaigua",
     altitude: 2264,
+    region: "ES-CT-L",
     operator: "Servei Meteorològic de Catalunya",
     operatorLink: "https://www.meteo.cat/",
   },
@@ -74,6 +80,7 @@ export const STATIONS: ArantecStation[] = [
     dashboard: "r3mlRajaggyCe4_jrDFurasf5KoimJ1_XSu5IgodH8A",
     name: "Sassèuva",
     altitude: 2221,
+    region: "ES-CT-L",
     operator: "Servei Meteorològic de Catalunya",
     operatorLink: "https://www.meteo.cat/",
   },
@@ -82,6 +89,7 @@ export const STATIONS: ArantecStation[] = [
     dashboard: "qW90N2ZxToHDA0Qia4oxbfBSxM7Y0SdC0CcVpghFurk",
     name: "Estanh Redon",
     altitude: 2235,
+    region: "ES-CT-L",
     operator: "Servei Meteorològic de Catalunya",
     operatorLink: "https://www.meteo.cat/",
   },
@@ -90,8 +98,18 @@ export const STATIONS: ArantecStation[] = [
     dashboard: "zClCrT6DAE8-0me_YzoEohCdhhez6qfYgnUtPkFRwCI",
     name: "Cap de Vaquèira",
     altitude: 2447,
+    region: "ES-CT-L",
     operator: "AEMET",
     operatorLink: "https://www.aemet.es/",
+  },
+  {
+    id: "65ddc84bd78621000c3d5e9a",
+    dashboard: "FRl2Oceoca4hj5TIIlySUtHIz9je_yug",
+    name: "Diente Maladeta",
+    altitude: 2725,
+    region: "ES-AR",
+    operator: "Federación Aragonesa de Montaña",
+    operatorLink: "https://www.fam.es/",
   },
 ];
 
@@ -102,6 +120,7 @@ const PARAMETERS: Record<string, [ParameterType, Unit]> = {
   temperature: ["TA", "℃"],
   humidity: ["RH", "%"],
   snow_depth: ["HS", "cm"],
+  depth: ["HS", "cm"],
   snow_temperature: ["TSS", "℃"],
   wind_speed: ["VW", "km/h"],
   wind_gust: ["VW_MAX", "km/h"],
@@ -139,7 +158,7 @@ const SeriesSchema = v.object({
 
 export class ArantecDataProvider implements LineaDataProvider {
   readonly dataProviderID = "ARANTEC";
-  readonly regions = ["ES-CT-L"];
+  readonly regions = ["ES-CT-L", "ES-AR"];
   readonly #tokens = new Map<string, Promise<string>>();
 
   constructor(readonly stations: ArantecStation[] = STATIONS) {}
@@ -213,7 +232,7 @@ export class ArantecDataProvider implements LineaDataProvider {
         name: station.name,
         dataProviderID: this.dataProviderID,
         dataURLs: this.#dataURLs(station.dashboard),
-        microRegionID: "ES-CT-L",
+        microRegionID: station.region,
         operator: station.operator,
         operatorLink: station.operatorLink,
       },
@@ -222,7 +241,7 @@ export class ArantecDataProvider implements LineaDataProvider {
     const timestamp =
       lastValues.get("temperature")?.timestamp ?? lastValues.get("wind_speed")?.timestamp;
     feature.properties.date = timestamp ? new Date(timestamp) : undefined;
-    feature.properties.HS = new Length(lastValue("snow_depth"), "cm");
+    feature.properties.HS = new Length(lastValue("snow_depth") ?? lastValue("depth"), "cm");
     feature.properties.TA = new Temperature(lastValue("temperature"), "℃");
     feature.properties.TSS = new Temperature(lastValue("snow_temperature"), "℃");
     feature.properties.VW = new Speed(lastValue("wind_speed"), "km/h");

@@ -238,7 +238,7 @@ export const PROVIDERS = new MultiDataProvider("LINEA", [
 
   new LazyDataProvider(
     "ARANTEC",
-    ["ES-CT-L"],
+    ["ES-CT-L", "ES-AR"],
     async () => new (await import("./arantec-data")).ArantecDataProvider(),
   ),
 ]);
