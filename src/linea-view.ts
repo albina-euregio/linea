@@ -245,7 +245,7 @@ export abstract class LineaView {
   /**
    * Handle the click on the previous button in the datepicker
    */
-  abstract previous(previous: HTMLButtonElement, next: HTMLButtonElement): void;
+  abstract previous(previous: HTMLButtonElement, next: HTMLButtonElement): void | Promise<void>;
 
   /**
    * Handles the click on the next button in the datepicker

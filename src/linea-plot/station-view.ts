@@ -302,8 +302,8 @@ export class StationView extends LineaView {
     this.lazySrcLoaded = true;
   }
 
-  previous(previous: HTMLButtonElement, next: HTMLButtonElement): void {
-    this.lineaplot.runWithButtonLoading(previous, () => this.previous0(previous, next));
+  previous(previous: HTMLButtonElement, next: HTMLButtonElement): Promise<void> {
+    return this.lineaplot.runWithButtonLoading(previous, () => this.previous0(previous, next));
   }
 
   private async previous0(previous: HTMLButtonElement, next: HTMLButtonElement) {
