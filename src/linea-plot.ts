@@ -7,29 +7,9 @@ import { WinterView } from "./linea-plot/winter-view";
 import type { LineaView } from "./linea-view";
 import { StationView } from "./linea-plot/station-view";
 import { KeyDispatcher, type KeyHandler } from "./shared/key-dispatcher";
+import { isDataAvailable } from "./data/data-availability";
 
 type LineaViewType = "station" | "winter";
-
-const dataAvailabilityCache = new Map<string, Promise<boolean>>();
-
-/**
- * Checks (via HEAD request) whether a data file is available to this browser.
- * Results are cached per URL for the lifetime of the page.
- */
-function isDataAvailable(url: string | undefined): Promise<boolean> {
-  if (!url) {
-    return Promise.resolve(false);
-  }
-  let available = dataAvailabilityCache.get(url);
-  if (!available) {
-    available = fetch(url, { method: "HEAD" }).then(
-      (r) => r.ok,
-      () => false,
-    );
-    dataAvailabilityCache.set(url, available);
-  }
-  return available;
-}
 
 /**
  * LineaPlot Web Component
@@ -146,14 +126,18 @@ export class LineaPlot extends HTMLElement {
   };
 
   async #selectLastDays(days: number) {
-    if (days > 7) {
-      const stationView = this.lineaViews.get("station");
-      if (stationView instanceof StationView) {
-        await stationView.fetchLazySrc();
-      }
+    if (days > 7 && this.view instanceof StationView) {
+      // loads the older data only if every station has it, otherwise names the stations without
+      await this.#fetchLazySrc();
     }
     const endDate = this.view.getDatePickerEndDate();
-    const startDate = endDate.subtract({ days });
+    let startDate = endDate.subtract({ days });
+    // without (all) older data, select just the available range instead of empty days
+    if (startDate.toInstant().epochMilliseconds < this.view.minTime) {
+      startDate = Temporal.Instant.fromEpochMilliseconds(this.view.minTime).toZonedDateTimeISO(
+        i18n.timezone(),
+      );
+    }
     this.view.select(startDate, endDate.subtract({ days: 1 }));
   }
 
@@ -273,19 +257,15 @@ export class LineaPlot extends HTMLElement {
         this.removeChild(chart);
       }
     }
+    this.#errorMessage?.remove();
+    this.#errorMessage = undefined;
+    // the stations may have changed, the hint is updated on the next datepicker opening
+    this.#lazySrcHint?.remove();
+    this.#lazySrcHint = undefined;
 
     this.lineaViews = new Map();
     if (!this.hasAttribute("showonlywinter")) {
-      const stationView = new StationView(this.backgroundColors, this);
-      if (this.hasAttribute("showdatepicker") && this.daterange) {
-        this.daterange.addEventListener("focus", async () => {
-          await this.#fetchLazySrc();
-          if (this.dp && !this.dp.visible && document.activeElement === this.daterange) {
-            this.dp.show();
-          }
-        });
-      }
-      this.lineaViews.set("station", stationView);
+      this.lineaViews.set("station", new StationView(this.backgroundColors, this));
     }
     this.lineaViews.set("winter", new WinterView(this.backgroundColors, this));
 
@@ -299,13 +279,28 @@ export class LineaPlot extends HTMLElement {
     } catch (error: any) {
       if (error === "Empty src array!") {
         console.warn("No data to load for the " + this.#getCurrentViewKey() + " view");
+        this.#showError(i18n.message("linea:error:nosrc"));
       } else {
         console.error(error);
+        this.#showError(i18n.message("linea:error:loadfailed"));
       }
       return;
     }
     this.view.onSwitchTo();
     this.view.show();
+  }
+
+  #errorMessage: HTMLElement | undefined;
+
+  /**
+   * Shows an error message in place of the charts, e.g. if the src data could not be loaded
+   */
+  #showError(message: string) {
+    this.#errorMessage ??= document.createElement("p");
+    this.#errorMessage.className = "linea-error";
+    this.#errorMessage.setAttribute("role", "alert");
+    this.#errorMessage.textContent = message;
+    this.appendChild(this.#errorMessage);
   }
 
   /**
@@ -426,8 +421,12 @@ export class LineaPlot extends HTMLElement {
           return true;
         }
       });
-      this.previousBtn.addEventListener("click", () => {
-        void this.view.previous(this.previousBtn, this.nextBtn);
+      this.previousBtn.addEventListener("click", async () => {
+        await this.view.previous(this.previousBtn, this.nextBtn);
+        // going back loads the older data, show which stations prevent it
+        if (this.view instanceof StationView) {
+          await this.#updateLazySrcHint(this.view);
+        }
       });
       this.nextBtn = document.createElement("button");
       this.nextBtn.classList.add("toggle-btn");
@@ -662,6 +661,17 @@ export class LineaPlot extends HTMLElement {
       showEvent: "none",
     });
 
+    // registered once here (not per #loadViews), #fetchLazySrc uses the current station view
+    this.daterange.addEventListener("focus", async () => {
+      if (this.hasAttribute("showonlywinter")) {
+        return;
+      }
+      await this.#fetchLazySrc();
+      if (this.dp && !this.dp.visible && document.activeElement === this.daterange) {
+        this.dp.show();
+      }
+    });
+
     //AirDatepicker on mobile devices has problems with focusing the input field, so we add a touchstart listener
     this.daterange.addEventListener("touchstart", async (e) => {
       e.preventDefault();
@@ -680,11 +690,44 @@ export class LineaPlot extends HTMLElement {
   async #fetchLazySrc() {
     const stationView = this.lineaViews.get("station");
     if (stationView instanceof StationView) {
-      if (!(await this.hasLazySrcs())) {
-        return;
+      if (await this.hasLazySrcs()) {
+        await this.runWithButtonLoading(this.daterangeContainer, () => stationView.fetchLazySrc());
       }
-      await this.runWithButtonLoading(this.daterangeContainer, () => stationView.fetchLazySrc());
+      // after the attempt, as a failed lazysrc fetch marks its URL as unavailable
+      await this.#updateLazySrcHint(stationView);
     }
+  }
+
+  #lazySrcHint: HTMLParagraphElement | undefined;
+
+  /**
+   * The older data (lazysrc) is only loaded if every station has it, see {@link hasLazySrcs}.
+   * Names the stations without it below the datepicker, if other stations have older data.
+   */
+  async #updateLazySrcHint(stationView: StationView) {
+    const urls = stationView.getDataURLs("lazysrc");
+    const available = await Promise.all(urls.map((url) => isDataAvailable(url)));
+    // the stations may have changed in the meantime, see #loadViews
+    if (stationView !== this.lineaViews.get("station")) {
+      return;
+    }
+    const blocking = available.some(Boolean)
+      ? stationView.results.filter((_, i) => !available[i]).map((r) => r.station)
+      : [];
+    if (!blocking.length) {
+      this.#lazySrcHint?.remove();
+      this.#lazySrcHint = undefined;
+      return;
+    }
+    if (!this.#lazySrcHint) {
+      this.#lazySrcHint = document.createElement("p");
+      this.#lazySrcHint.className = "linea-hint";
+      this.#lazySrcHint.setAttribute("role", "status");
+      this.querySelector(":scope > .controls")?.after(this.#lazySrcHint);
+    }
+    this.#lazySrcHint.textContent = i18n
+      .message("linea:hint:nohistory")
+      .replace("{stations}", () => blocking.join(", "));
   }
 
   async hasLazySrcs(): Promise<boolean> {

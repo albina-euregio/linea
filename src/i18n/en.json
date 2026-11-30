@@ -156,5 +156,8 @@
   "linea:measurement-dates:usage:keybinding:press": "Press",
   "linea:measurement-dates:usage:title": "Analyzer Modes & Keybindings",
   "linea:measurement-dates:usage:exit": "Close Analyzer",
-  "linea:forecast": "C-LAEF Forecast (GeoSphere Austria)"
+  "linea:forecast": "C-LAEF Forecast (GeoSphere Austria)",
+  "linea:error:nosrc": "No data source has been specified for this station.",
+  "linea:error:loadfailed": "The station data could not be loaded.",
+  "linea:hint:nohistory": "Older data cannot be shown, because it is not available for: {stations}"
 }

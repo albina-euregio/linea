@@ -130,8 +130,11 @@ export class LineaOptsHelper extends OptsHelper {
       if (!Number.isFinite(nativeStep)) return nullGaps;
 
       const x0 = xs[idx0]!;
+      // uPlot rounds both gap ends to whole pixels, so a gap can measure up to 1px wider than it is.
+      // Without this tolerance, long time ranges (sampling interval < 1px) would clip almost every
+      // null of a merged multi-station timeline, rendering the line dashed or not at all.
       const maxSpannablePx =
-        u.valToPos(x0 + nativeStep * 1.5, "x", true) - u.valToPos(x0, "x", true);
+        u.valToPos(x0 + nativeStep * 1.5, "x", true) - u.valToPos(x0, "x", true) + 1;
 
       return nullGaps.filter((gap) => gap[1] - gap[0] > maxSpannablePx);
     };
