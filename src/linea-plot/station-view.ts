@@ -293,8 +293,11 @@ export class StationView extends LineaView {
     try {
       await profileAsync("fetchLazySrc", () => this.fetchData("lazysrc"));
     } catch (e) {
-      if (e === "Empty src array!") return;
-      throw e;
+      if (e !== "Empty src array!") {
+        // keep working with the src data only; the failed URL is marked as unavailable
+        console.warn("Failed to fetch lazysrc data", e);
+      }
+      return;
     }
     this.lazySrcLoaded = true;
   }
