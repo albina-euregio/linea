@@ -40,9 +40,9 @@
   "linea:controls:label:caption": "En-tête",
   "linea:controls:label:width": "Largeur",
   "linea:controls:label:title": "Titre",
-  "linea:controls:label:backgroundcolor": "",
-  "linea:controls:button:transparent": "",
-  "linea:controls:button:white": "",
+  "linea:controls:label:backgroundcolor": "Couleur de fond",
+  "linea:controls:button:transparent": "Transparent",
+  "linea:controls:button:white": "Blanc",
   "linea:controls:label:exportchart": "graphique des exportations",
   "linea:controls:label:exportresult": "résultat de l'exportation",
   "linea:controls:datepicker:today": "Aujourd'hui",
@@ -70,10 +70,10 @@
   "linea:plotnames:humidity_gr": "humidité et rayonnement global",
   "linea:plotnames:datapoints": "points de données",
   "linea:plotnames:newsnow": "Neige fraîche",
-  "linea:plotnames:snowheightheatmap": "",
-  "linea:plotnames:temperatureheatmap": "",
+  "linea:plotnames:snowheightheatmap": "Hauteur de neige (carte thermique)",
+  "linea:plotnames:temperatureheatmap": "Température (carte thermique)",
   "linea:heatmap:day": "Jour",
-  "linea:heatmap:season": "",
+  "linea:heatmap:season": "Saison",
   "linea:title:since": "depuis",
   "linea:message:noplotselected": "Sélectionner au moins un graphique à exporter.",
   "linea:message:exporttobig": "Les graphiques sélectionnés sont trop volumineux pour être exportés. Veuillez réduire le nombre de graphiques sélectionnés ou leurs dimensions.",
@@ -156,5 +156,5 @@
   "linea:measurement-dates:usage:keybinding:press": "Appuyer",
   "linea:measurement-dates:usage:title": "Modes analyseur & raccourcis clavier",
   "linea:measurement-dates:usage:exit": "Fermer l'analyseur",
-  "linea:forecast": ""
+  "linea:forecast": "Prévision C-LAEF (GeoSphere Austria)"
 }
