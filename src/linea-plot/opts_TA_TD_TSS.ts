@@ -4,27 +4,24 @@ import { i18n } from "../i18n";
 import { LineaOptsHelper } from "./linea-opts-helper";
 import { LineaChartParameter } from "./linea-chart-parameter";
 
-const TEMP_SPLITS = LineaChartParameter.splits("y", {
-  mins: [-30, -30],
-  maxs: [10, 30],
-  splits: [
-    [-30, -20, -10, 0, 10],
-    [-30, -20, -10, 0, 10, 20, 30],
-  ],
-  splitcount: 9,
-});
+// default -30…10 ℃, dynamic up to -30…30 ℃
+const TEMP_LIMITS = LineaChartParameter.dynamicLimits([
+  { min: -30, max: 10, step: 10 },
+  { min: -30, max: 20, step: 10 },
+  { min: -30, max: 30, step: 10 },
+]);
 
 // Left and right axis share the same "y" scale; the right one only mirrors it.
 export const TA = new LineaChartParameter({
   label: `${i18n.message("linea:unit:temperature")} (℃)`,
   labelColor: "#DE2D26",
-  scale: { range: (_u, dataMin, dataMax) => (dataMax > 10 ? [dataMin, dataMax] : [-30, 10]) },
+  scale: { range: TEMP_LIMITS.range },
   axis: {
     scale: "y",
     side: 3,
     stroke: "#DE2D26",
     grid: { show: true },
-    splits: TEMP_SPLITS,
+    splits: TEMP_LIMITS.splits,
     values: (_u, vals) => vals.map((v) => v.toString()),
   },
   series: {
@@ -48,7 +45,7 @@ export const TD = new LineaChartParameter({
     side: 1,
     stroke: "#6aafd5",
     grid: { show: false },
-    splits: TEMP_SPLITS,
+    splits: TEMP_LIMITS.splits,
     values: (_u, vals) => vals.map((v) => v.toString()),
   },
   series: {

@@ -1,8 +1,15 @@
 import type uPlot from "uplot";
-import { OptsHelper, type SplitOptions } from "../shared/opts-helper";
+import { OptsHelper } from "../shared/opts-helper";
 
-/** Adaptive split config (reuses {@link SplitOptions}, minus the runtime `uplot`). */
-export type LineaSplitSpec = Omit<SplitOptions, "uplot">;
+/** One possible layout of a y axis: its scale limits and its ticks. */
+export type LineaAxisLimits = {
+  min: number;
+  max: number;
+  /** distance between two ticks, starting at `min` */
+  step: number;
+  /** explicit ticks, instead of the ones derived from `step` */
+  splits?: number[];
+};
 
 /** labels of the edge series of a {@link LineaForecastBand}, shown in the legend while hovering the forecast */
 export const FORECAST_BAND_LABELS = { upper: "90 %", lower: "10 %" } as const;
@@ -88,27 +95,35 @@ export class LineaChartParameter {
   }
 
   /**
-   * Adaptive tick `splits` for an `axis` (moved from `LineaOptsHelper.getSplits`):
-   * pick the predefined split set whose `[min, max]` window contains the current
-   * scale range, else fall back to a 10-step range. Splits outside the scale are
-   * dropped: the scale may be narrower than the predefined window (e.g. a data-driven
-   * `range` in a zoomed timespan), and uPlot would draw such ticks outside the
-   * plot area, e.g. below the x axis.
+   * Scale `range` and axis `splits` that adapt to the data: the scale gets the first of
+   * `limits` (the default first, then the dynamic ones) that fits the data's maximum, at most
+   * the last one; data beyond it is clipped. Only the zoom (`calculateAxisLimitsInZoom`) can
+   * show it: uPlot does not pass a scale set explicitly by `setScale` through `range`, and
+   * `splits` then derives the ticks from the `step` of the limits fitting that scale.
+   *
+   * Ticks outside the scale are never returned, as uPlot would draw them outside the plot area.
    */
-  static splits(scale: string, spec: LineaSplitSpec): uPlot.Axis["splits"] {
-    return (u: uPlot) => {
-      const { mins, maxs, splits } = spec;
-      const min = u.scales[scale].min ?? 0;
-      const max = u.scales[scale].max ?? 0;
-      const inScale = (v: number) => min <= v && v <= max;
-      for (let i = 0; i < maxs.length; i++) {
-        if (min >= mins[i] && max <= maxs[i]) return splits[i].filter(inScale);
-      }
-      const result: number[] = [];
-      for (let v = Math.ceil(min / 10) * 10; v <= Math.floor(max / 10) * 10; v += 10) {
-        result.push(v);
-      }
-      return result;
+  static dynamicLimits(limits: [LineaAxisLimits, ...LineaAxisLimits[]]): {
+    range: uPlot.Range.Function;
+    splits: (u: uPlot, axisIdx: number, min: number, max: number) => number[];
+  } {
+    const last = limits[limits.length - 1];
+    const range: uPlot.Range.Function = (_u, _dataMin, dataMax) => {
+      const { min, max } = limits.find((l) => (dataMax ?? l.max) <= l.max) ?? last;
+      return [min, max];
     };
+    const splits = (_u: uPlot, _axisIdx: number, min: number, max: number) => {
+      const l =
+        limits.find((l) => l.min === min && l.max === max) ??
+        limits.find((l) => max <= l.max) ??
+        last;
+      let ticks = l.splits;
+      if (!ticks || l.min !== min || l.max !== max) {
+        ticks = [];
+        for (let v = Math.ceil(min / l.step) * l.step; v <= max; v += l.step) ticks.push(v);
+      }
+      return ticks.filter((v) => min <= v && v <= max);
+    };
+    return { range, splits };
   }
 }
