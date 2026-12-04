@@ -90,18 +90,22 @@ export class LineaChartParameter {
   /**
    * Adaptive tick `splits` for an `axis` (moved from `LineaOptsHelper.getSplits`):
    * pick the predefined split set whose `[min, max]` window contains the current
-   * scale range, else fall back to a 10-step range.
+   * scale range, else fall back to a 10-step range. Splits outside the scale are
+   * dropped: the scale may be narrower than the predefined window (e.g. a data-driven
+   * `range` in a zoomed timespan), and uPlot would draw such ticks outside the
+   * plot area, e.g. below the x axis.
    */
   static splits(scale: string, spec: LineaSplitSpec): uPlot.Axis["splits"] {
     return (u: uPlot) => {
       const { mins, maxs, splits } = spec;
       const min = u.scales[scale].min ?? 0;
       const max = u.scales[scale].max ?? 0;
+      const inScale = (v: number) => min <= v && v <= max;
       for (let i = 0; i < maxs.length; i++) {
-        if (min >= mins[i] && max <= maxs[i]) return splits[i];
+        if (min >= mins[i] && max <= maxs[i]) return splits[i].filter(inScale);
       }
       const result: number[] = [];
-      for (let v = Math.floor(min / 10) * 10; v <= Math.ceil(max / 10) * 10; v += 10) {
+      for (let v = Math.ceil(min / 10) * 10; v <= Math.floor(max / 10) * 10; v += 10) {
         result.push(v);
       }
       return result;
