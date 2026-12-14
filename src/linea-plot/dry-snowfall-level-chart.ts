@@ -40,6 +40,10 @@ export class DrySnowfallLevelChart extends AbstractLineaChart {
     this.#createPlot();
   }
 
+  get exportStations(): StationData[] {
+    return this.stations;
+  }
+
   /** the station whose precipitation is shown */
   get selectedPrecipitationStation(): StationData | undefined {
     const stationIdx = this.precipitationStations[this.#selectedPrecipitation];

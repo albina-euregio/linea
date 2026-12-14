@@ -79,6 +79,12 @@ export class LineaExportModal extends AbstractExportModal {
     this.exportResult.style.display = "none";
 
     this.addDiagramsToExportSettings(this.lineaPlot.view.charts);
+    const interactive = this.lineaPlot.view.supportsInteractiveExport;
+    (this.modal.querySelector("#btnExportIframe") as HTMLElement).style.display = interactive
+      ? ""
+      : "none";
+    (this.modal.querySelector("#btnExportInteractiveBlog") as HTMLElement).style.display =
+      interactive && this.lineaPlot.hasAttribute("showinteractiveblogexport") ? "block" : "none";
 
     (document.getElementById("exportTitle") as HTMLInputElement)!.value =
       this.#generateTitleString();
@@ -319,12 +325,7 @@ export class LineaExportModal extends AbstractExportModal {
    * @returns {string} The formatted title string
    */
   #generateTitleString(): string {
-    const titles: { station: string; altitude: number }[] = [];
-    for (const lineachart of this.#getActiveLineacharts()) {
-      const station = lineachart.result.station;
-      const altitude = lineachart.result.altitude;
-      titles.push({ station, altitude });
-    }
+    const titles = this.#getActiveLineacharts().flatMap((lineachart) => lineachart.exportStations);
     let title = "";
     titles.forEach((t, i) => {
       title += t.station + " (" + t.altitude + "m)";
@@ -343,7 +344,7 @@ export class LineaExportModal extends AbstractExportModal {
    */
   #generateFilename(): string {
     const charts = this.#getActiveLineacharts();
-    const titles = charts.map((c) => c.result.station);
+    const titles = charts.flatMap((c) => c.exportStations.map((s) => s.station));
 
     const timestamps: number[] = charts[0].result.timestamps.filter(Boolean);
     if (timestamps.length === 0) {

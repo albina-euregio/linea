@@ -243,7 +243,7 @@ The dry snowfall level view compares the dry snowfall level of several stations 
 
 Together with the dry snowfall level, the plot shows the hourly precipitation sum of one station with a precipitation gauge (`PSUM`) as bars on the right axis. The station is selected in the box above the plot, or with <kbd>↑</kbd> and <kbd>↓</kbd>. Both axes have the same number of intervals, so that their ticks share the grid lines.
 
-Date selection and navigation work as in the station view. There is no forecast and no export in this view.
+Date selection and navigation work as in the station view. There is no forecast in this view. The export offers the PNG image and the SMET files; the embed codes (iframe and blog) are not available, as they show the station view.
 
 ```html
 <linea-plot

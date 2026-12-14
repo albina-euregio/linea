@@ -36,6 +36,11 @@ export abstract class AbstractLineaChart extends HTMLElement {
     this.result = result;
   }
 
+  /** the stations shown in this chart, for the title and filename of an export */
+  get exportStations(): Pick<StationData, "station" | "altitude">[] {
+    return [this.result];
+  }
+
   connectedCallback() {
     this.resizeObserver.observe(this);
     this.resizePlots(this.clientWidth, this.style);

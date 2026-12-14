@@ -36,6 +36,11 @@ export abstract class LineaView {
    */
   readonly measurementSelection = new MeasurementSelection();
   readonly #keyDispatcher = new KeyDispatcher();
+  /**
+   * Whether the iframe and blog exports can rebuild this view: they embed the data in a
+   * `<linea-plot data="…">`, which shows the station (or winter) view.
+   */
+  readonly supportsInteractiveExport: boolean = true;
 
   /**
    * @param featuresAttribute the attribute of the `linea-plot` with the JSON-encoded features (stations) of this view

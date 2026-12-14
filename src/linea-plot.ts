@@ -112,7 +112,6 @@ export class LineaPlot extends HTMLElement {
   private winterviewBtn?: HTMLButtonElement;
   private winterviewBtnLabel?: HTMLSpanElement;
   private drySnowfallLevelBtn?: HTMLButtonElement;
-  private exportBtn?: HTMLButtonElement;
   private helpBtn!: HTMLButtonElement;
   private helpHint!: HTMLDivElement;
   private daterangeContainer!: HTMLDivElement;
@@ -404,7 +403,7 @@ export class LineaPlot extends HTMLElement {
   }
 
   /**
-   * Updates the labels of the view buttons to the current view, and shows the export only where it is supported.
+   * Updates the labels of the view buttons to the current view, and shows the dry snowfall level button where it can switch.
    */
   #updateViewButtons() {
     const current = this.#getCurrentViewKey();
@@ -425,10 +424,6 @@ export class LineaPlot extends HTMLElement {
           ? "linea:controls:value:winterview:station"
           : "linea:controls:value:drysnowfalllevel",
       );
-    }
-    if (this.exportBtn) {
-      // the export handles one chart per station, not the combined dry snowfall level chart
-      this.exportBtn.style.display = current === "drysnowfalllevel" ? "none" : "";
     }
   }
 
@@ -559,7 +554,6 @@ export class LineaPlot extends HTMLElement {
         this.exportModal.show();
       });
       menu.appendChild(exportbtn);
-      this.exportBtn = exportbtn;
     }
     this.drySnowfallLevelBtn = document.createElement("button");
     this.drySnowfallLevelBtn.classList.add("toggle-btn");

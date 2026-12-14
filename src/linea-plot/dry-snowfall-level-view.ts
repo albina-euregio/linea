@@ -12,6 +12,8 @@ import { StationView } from "./station-view";
  * there is no forecast.
  */
 export class DrySnowfallLevelView extends StationView {
+  readonly supportsInteractiveExport = false;
+
   constructor(backgroundColors: string[] = [], lineaplot: LineaPlot) {
     super(backgroundColors, lineaplot, LineaPlot.DRY_SNOWFALL_LEVEL_FEATURES);
     // the forecast and the dry snowfall level toggle belong to the stations of the station view
