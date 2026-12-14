@@ -4,10 +4,11 @@ import { i18n } from "../i18n";
 import { LineaOptsHelper } from "./linea-opts-helper";
 import { LineaChartParameter } from "./linea-chart-parameter";
 
-// default 0…50 (ticks every 10), dynamic 0…65 (every 10)
+// default 0…50 (ticks every 10), dynamic 0…65 (every 10) and 0…90 (every 15)
 const DATAPOINTS_LIMITS = LineaChartParameter.dynamicLimits([
   { min: 0, max: 50, step: 10 },
   { min: 0, max: 65, step: 10 },
+  { min: 0, max: 90, step: 15 },
 ]);
 
 export const DATAPOINTS = new LineaChartParameter({
