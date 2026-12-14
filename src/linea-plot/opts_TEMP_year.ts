@@ -23,8 +23,9 @@ const TA = new LineaChartParameter({
 const TSS = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:TSS")} (℃)`,
   labelColor: "#FC9272",
-  // all temperature series are drawn on "y": "y2" only mirrors it for the right axis
-  scale: { from: "y", range: TEMP_LIMITS.range },
+  // all temperature series are drawn on "y": "y2" only mirrors it for the right axis;
+  // uPlot passes the min/max of "y" through this range, so it must not alter them (e.g. when zoomed)
+  scale: { from: "y", range: (_u, min, max) => [min, max] },
   axis: {
     scale: "y2",
     stroke: "#FC9272",
