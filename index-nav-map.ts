@@ -23,24 +23,31 @@ const markers = document.createElement("div");
 markers.className = "markers";
 map.append(tiles, markers);
 
-const selected = new Set<Feature["id"]>();
+function plotFeatures(plot: Element): Feature[] {
+  return JSON.parse(plot.getAttribute(LineaPlot.FEATURES) || "[]");
+}
 
 function select(feature: Feature, add: boolean) {
   Array.from(document.getElementsByTagName("linea-plot")).forEach((plot, i) => {
     if (i > 0) plot.remove();
-    const features: Feature[] = [];
-    if (add) {
-      features.push(...JSON.parse(plot.getAttribute(LineaPlot.FEATURES) || "[]"));
-    }
-    features.push(feature);
+    const features = add ? plotFeatures(plot) : [];
+    if (!features.some((f) => f.id === feature.id)) features.push(feature);
     plot.setAttribute(LineaPlot.FEATURES, JSON.stringify(features));
   });
-  if (!add) selected.clear();
-  selected.add(feature.id);
+}
+
+// highlight the markers of the stations shown in the plot, however its features were changed
+function updateMarkers() {
+  const plot = document.querySelector("linea-plot");
+  const selected = new Set(plot ? plotFeatures(plot).map((f) => f.id) : []);
   for (const marker of markers.children) {
     marker.classList.toggle("selected", selected.has((marker as HTMLElement).dataset.id!));
   }
 }
+new MutationObserver(updateMarkers).observe(document.body, {
+  subtree: true,
+  attributeFilter: [LineaPlot.FEATURES],
+});
 
 const buttons = features.map((feature) => {
   const button = document.createElement("button");
@@ -51,6 +58,7 @@ const buttons = features.map((feature) => {
   markers.append(button);
   return button;
 });
+updateMarkers();
 
 // Web Mercator: world pixel coordinates at zoom level z
 const TILE_SIZE = 256;
