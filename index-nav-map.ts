@@ -69,6 +69,9 @@ const bbox = [
   [12.97, 46.65],
 ] as const;
 
+// tile images by URL, reused across renders so that a resize does not fetch them again
+let tileImgs = new Map<string, HTMLImageElement>();
+
 function render() {
   const width = map.clientWidth;
   const height = map.clientHeight;
@@ -86,20 +89,25 @@ function render() {
   const tz = Math.ceil(z);
   const tileSize = TILE_SIZE * 2 ** (z - tz);
   const max = 2 ** tz;
-  const imgs: HTMLImageElement[] = [];
+  const imgs = new Map<string, HTMLImageElement>();
   for (let ty = Math.floor(top / tileSize); ty * tileSize < top + height; ty++) {
     if (ty < 0 || ty >= max) continue;
     for (let tx = Math.floor(left / tileSize); tx * tileSize < left + width; tx++) {
-      const img = document.createElement("img");
-      img.alt = "";
-      img.src = `https://tile.openstreetmap.org/${tz}/${((tx % max) + max) % max}/${ty}.png`;
+      const src = `https://tile.openstreetmap.org/${tz}/${((tx % max) + max) % max}/${ty}.png`;
+      let img = tileImgs.get(src);
+      if (!img) {
+        img = document.createElement("img");
+        img.alt = "";
+        img.src = src;
+      }
       img.style.left = `${tx * tileSize - left}px`;
       img.style.top = `${ty * tileSize - top}px`;
       img.style.width = img.style.height = `${tileSize}px`;
-      imgs.push(img);
+      imgs.set(src, img);
     }
   }
-  tiles.replaceChildren(...imgs);
+  tileImgs = imgs;
+  tiles.replaceChildren(...imgs.values());
 
   features.forEach((feature, i) => {
     const [x, y] = project(feature.geometry.coordinates, z);
@@ -109,7 +117,11 @@ function render() {
 }
 
 // also fires once the (initially closed) <details> is opened
-new ResizeObserver(render).observe(map);
+let frame = 0;
+new ResizeObserver(() => {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(render);
+}).observe(map);
 
 const preselected = features.find(
   (f) => preselectedStation && preselectedStation === (f.properties.shortName ?? f.id),
