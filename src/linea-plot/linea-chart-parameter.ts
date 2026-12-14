@@ -119,11 +119,19 @@ export class LineaChartParameter {
         last;
       let ticks = l.splits;
       if (!ticks || l.min !== min || l.max !== max) {
+        // a narrow (zoomed) scale gets a finer step, so that at least 3 ticks are drawn
+        const step = (max - min) / l.step < 3 ? niceStep((max - min) / 5) : l.step;
         ticks = [];
-        for (let v = Math.ceil(min / l.step) * l.step; v <= max; v += l.step) ticks.push(v);
+        for (let v = Math.ceil(min / step) * step; v <= max; v += step) ticks.push(v);
       }
       return ticks.filter((v) => min <= v && v <= max);
     };
     return { range, splits };
   }
+}
+
+/** the smallest of 1, 2, 5 × 10ⁿ that is at least `raw` */
+function niceStep(raw: number): number {
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  return ([1, 2, 5, 10].find((f) => f * magnitude >= raw) ?? 10) * magnitude;
 }

@@ -68,6 +68,15 @@ describe("LineaChartParameter.dynamicLimits", () => {
     expect(axis(vw, 0, 400)).toEqual({ min: 0, max: 230, splits: [0, 60, 120, 180, 230] });
   });
 
+  test("uses a finer step on a narrow scale, as set by the zoom", () => {
+    const hs = LineaChartParameter.dynamicLimits([
+      { min: 0, max: 250, step: 50 },
+      { min: 0, max: 500, step: 100 },
+    ]);
+    expect(hs.splits(u, 1, 120, 160)).toEqual([120, 130, 140, 150, 160]);
+    expect(hs.splits(u, 1, 0, 10)).toEqual([0, 2, 4, 6, 8, 10]);
+  });
+
   test("never returns splits outside a narrower scale", () => {
     expect(temperature.splits(u, 1, -16.7, 10.3)).toEqual([-10, 0, 10]);
   });
