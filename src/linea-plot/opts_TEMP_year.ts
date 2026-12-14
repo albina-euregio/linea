@@ -3,7 +3,7 @@ import { i18n, type MessageKeySuffix } from "../i18n";
 import { LineaOptsHelper } from "./linea-opts-helper";
 import { LineaChartParameter } from "./linea-chart-parameter";
 
-// default -30…20 ℃ (ticks every 5 ℃), dynamic -30…30 ℃ (every 10 ℃)
+// default -30…20 ℃, dynamic -30…30 ℃ (ticks every 10 ℃)
 const TEMP_LIMITS = LineaChartParameter.dynamicLimits([
   { min: -30, max: 20, step: 10 },
   { min: -30, max: 30, step: 10 },
