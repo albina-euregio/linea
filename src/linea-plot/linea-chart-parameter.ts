@@ -97,7 +97,7 @@ export class LineaChartParameter {
   /**
    * Scale `range` and axis `splits` that adapt to the data: the scale gets the first of
    * `limits` (the default first, then the dynamic ones) that fits the data's maximum, at most
-   * the last one; data beyond it is clipped. Only the zoom (`calculateAxisLimitsInZoom`) can
+   * the last one; data above it is clipped, data below it extends the scale downwards in `step`s. Only the zoom (`calculateAxisLimitsInZoom`) can
    * show it: uPlot does not pass a scale set explicitly by `setScale` through `range`, and
    * `splits` then derives the ticks from the `step` of the limits fitting that scale.
    *
@@ -108,9 +108,10 @@ export class LineaChartParameter {
     splits: (u: uPlot, axisIdx: number, min: number, max: number) => number[];
   } {
     const last = limits[limits.length - 1];
-    const range: uPlot.Range.Function = (_u, _dataMin, dataMax) => {
-      const { min, max } = limits.find((l) => (dataMax ?? l.max) <= l.max) ?? last;
-      return [min, max];
+    const range: uPlot.Range.Function = (_u, dataMin, dataMax) => {
+      const { min, max, step } = limits.find((l) => (dataMax ?? l.max) <= l.max) ?? last;
+      // extend the scale downwards to data below it (e.g. extremely cold temperatures)
+      return [dataMin != null && dataMin < min ? Math.floor(dataMin / step) * step : min, max];
     };
     const splits = (_u: uPlot, _axisIdx: number, min: number, max: number) => {
       const l =

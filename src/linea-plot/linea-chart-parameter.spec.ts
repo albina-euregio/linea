@@ -37,12 +37,15 @@ describe("LineaChartParameter.dynamicLimits", () => {
     });
   });
 
-  test("clips data beyond the limits", () => {
+  test("extends the limits downwards to data below them", () => {
     expect(axis(temperature, -35, 5)).toEqual({
-      min: -30,
+      min: -40,
       max: 10,
-      splits: [-30, -20, -10, 0, 10],
+      splits: [-40, -30, -20, -10, 0, 10],
     });
+  });
+
+  test("clips data above the limits", () => {
     expect(axis(temperature, -10, 35)).toEqual({
       min: -30,
       max: 30,
