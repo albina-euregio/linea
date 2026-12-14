@@ -144,6 +144,8 @@ To use the `<linea-plot>` component, include it in your HTML with the `src` attr
 - `showsurfacehoarseries` {boolean} - When present, display a series which shows the surface hoar potential
 - `showexport` - toggles if the export button is shown
 - `showinteractiveblogexport` - in combination with `showexport` it shows a button to export a wordpress shortcode, which can be used together with the `linea-plot-blog.php` plugin for Wordpress. See Export options for more details.
+- `activatedrysnowfalllevel` {boolean} - When present, the dry snowfall level of each station can be shown instead of the dew point: press <kbd>t</kbd> to toggle.
+- `drysnowfalllevelfeatures` {string} - JSON-encoded array of GeoJSON features (stations with their `dataProviderID` and `dataURLs` for `src`, `lazysrc` and `wintersrc`, as in `features`) for the dry snowfall level view, see [Dry snowfall level](#linea-plot-dry-snowfall-level). Without `features`, only this view is shown, otherwise a button switches to it.
 - `forecast` {string} - JSON-encoded forecast object, or an array of them with one entry per station. A single object or an array with one entry applies to all stations. Use `null` in an array to skip forecast for a station. Either `latlong` or `model.label` is required:
   - `latlong` - coordinates (`"lat,lon"` or `[lat, lon]`) to fetch the C-LAEF forecast from GeoSphere Austria for. Without it nothing is fetched, for stations whose SMET file contains the forecast.
   - `model` - the forecast model shown at the forecast marker, e.g. `{"t0": "2026-02-20T20:00:00Z", "label": {"upper": "My model", "lower": "(ACME)"}}` (`lower` is optional). If only `latlong` provides the forecast, `label` can be omitted to show the C-LAEF label. The forecast marker is set at `t0`. The optional `labelOffset`, e.g. `{"x": 10, "y": 20}`, moves the label from its default position, in pixels.
@@ -232,6 +234,30 @@ For yearly overviews, use the `<linea-plot>` component like this:
 ```html
 <!-- Handle winterview -->
 <linea-plot wintersrc="/prototype/mock.data" showtitle showexport showdatepicker showonlywinter>
+</linea-plot>
+```
+
+#### `<linea-plot>` dry snowfall level
+
+The dry snowfall level view compares the dry snowfall level of several stations in one plot. It is calculated from the temperature, the relative humidity and the altitude of each station with the method of Steinacker (1983), as the hourly maximum.
+
+Together with the dry snowfall level, the plot shows the hourly precipitation sum of one station with a precipitation gauge (`PSUM`) as bars on the right axis. The station is selected in the box above the plot, or with <kbd>↑</kbd> and <kbd>↓</kbd>. Both axes have the same number of intervals, so that their ticks share the grid lines.
+
+Date selection and navigation work as in the station view. There is no forecast and no export in this view.
+
+```html
+<linea-plot
+  drysnowfalllevelfeatures='[
+    {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.288, 47.180, 2103]},
+     "properties": {"name": "Speicherteich Axamer Lizum", "dataProviderID": "ALBINA",
+       "dataURLs": ["https://wiski.tirol.gv.at/lawine/grafiken/smet/woche/AXLIZ1.smet.gz"]}},
+    {"type": "Feature", "geometry": {"type": "Point", "coordinates": [10.488, 47.020, 2491]},
+     "properties": {"name": "Serfaus Masner", "dataProviderID": "ALBINA",
+       "dataURLs": ["https://wiski.tirol.gv.at/lawine/grafiken/smet/woche/SMAS2.smet.gz"]}}
+  ]'
+  showdatepicker
+  showtitle
+>
 </linea-plot>
 ```
 

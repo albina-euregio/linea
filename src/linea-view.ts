@@ -37,14 +37,21 @@ export abstract class LineaView {
   readonly measurementSelection = new MeasurementSelection();
   readonly #keyDispatcher = new KeyDispatcher();
 
-  constructor(backgroundColors: string[], lineaplot: LineaPlot) {
+  /**
+   * @param featuresAttribute the attribute of the `linea-plot` with the JSON-encoded features (stations) of this view
+   */
+  constructor(
+    backgroundColors: string[],
+    lineaplot: LineaPlot,
+    featuresAttribute: string = LineaPlot.FEATURES,
+  ) {
     this.backgroundColors = backgroundColors;
     this.lineaplot = lineaplot;
     this.dp = lineaplot.dp;
     this.showTitle = lineaplot.hasAttribute("showtitle");
     this.#features = v.parse(
       v.array(FeatureSchema),
-      JSON.parse(this.lineaplot.getAttribute(LineaPlot.FEATURES) ?? "[]"),
+      JSON.parse(this.lineaplot.getAttribute(featuresAttribute) || "[]"),
     );
     this.onKeyDown((e) => this.measurementSelection.handleKeyEvent(e));
   }

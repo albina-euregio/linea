@@ -195,6 +195,26 @@ linea-plot {
     overflow: hidden;
   }
 
+  dry-snowfall-level-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    .dsl-precipitation-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+
+      select {
+        height: 2.25rem;
+        padding: 0 0.5rem;
+        text-transform: none;
+        letter-spacing: normal;
+      }
+    }
+  }
+
   .winterview-btn {
     padding: 0.5em 1em;
     cursor: pointer;

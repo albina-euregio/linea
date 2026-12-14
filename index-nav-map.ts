@@ -36,6 +36,16 @@ function select(feature: Feature, add: boolean) {
   });
 }
 
+// adds the station to the dry snowfall level view
+function addToDrySnowfallLevel(feature: Feature) {
+  Array.from(document.getElementsByTagName("linea-plot")).forEach((plot, i) => {
+    if (i > 0) plot.remove();
+    const attribute = LineaPlot.DRY_SNOWFALL_LEVEL_FEATURES;
+    const features: Feature[] = JSON.parse(plot.getAttribute(attribute) || "[]");
+    plot.setAttribute(attribute, JSON.stringify([...features, feature]));
+  });
+}
+
 // highlight the markers of the stations shown in the plot, however its features were changed
 function updateMarkers() {
   const plot = document.querySelector("linea-plot");
@@ -54,7 +64,9 @@ const buttons = features.map((feature) => {
   button.dataset.id = feature.id;
   button.title = feature.properties.name;
   button.setAttribute("aria-label", feature.properties.name);
-  button.onclick = (e) => select(feature, e.ctrlKey || e.metaKey);
+  // Shift+click adds the station to the dry snowfall level view
+  button.onclick = (e) =>
+    e.shiftKey ? addToDrySnowfallLevel(feature) : select(feature, e.ctrlKey || e.metaKey);
   markers.append(button);
   return button;
 });

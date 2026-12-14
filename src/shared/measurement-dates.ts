@@ -532,7 +532,7 @@ export class MeasurementDatesPlugin {
     if (this.u == null) {
       return "n/a";
     }
-    const unit = MeasurementDatesPlugin.resolveUnit(this.u.series[seriesIdx].label as string);
+    const unit = this.#seriesUnit(seriesIdx);
     const value = this.u.data[seriesIdx][dataIdx2] - this.u.data[seriesIdx][dataIdx1];
     return `${i18n.number(value, {}, unit)}`;
   }
@@ -554,7 +554,7 @@ export class MeasurementDatesPlugin {
 
     const mid = Math.floor(values.length / 2);
     const median = values.length % 2 === 0 ? (values[mid - 1] + values[mid]) / 2 : values[mid];
-    const unit = MeasurementDatesPlugin.resolveUnit(this.u.series[seriesIdx].label as string);
+    const unit = this.#seriesUnit(seriesIdx);
     return `${i18n.number(median, {}, unit)}`;
   }
 
@@ -573,7 +573,7 @@ export class MeasurementDatesPlugin {
 
     const sum = dataSlice.reduce((acc, val) => acc + val, 0);
     const mean = sum / dataSlice.length;
-    const unit = MeasurementDatesPlugin.resolveUnit(this.u.series[seriesIdx].label as string);
+    const unit = this.#seriesUnit(seriesIdx);
     return `${i18n.number(mean, {}, unit)}`;
   }
 
@@ -591,7 +591,7 @@ export class MeasurementDatesPlugin {
     }
 
     const min = dataSlice.reduce((a, b) => Math.min(a, b));
-    const unit = MeasurementDatesPlugin.resolveUnit(this.u.series[seriesIdx].label as string);
+    const unit = this.#seriesUnit(seriesIdx);
     return `${i18n.number(min, {}, unit)}`;
   }
 
@@ -609,7 +609,7 @@ export class MeasurementDatesPlugin {
     }
 
     const max = dataSlice.reduce((a, b) => Math.max(a, b));
-    const unit = MeasurementDatesPlugin.resolveUnit(this.u.series[seriesIdx].label as string);
+    const unit = this.#seriesUnit(seriesIdx);
     return `${i18n.number(max, {}, unit)}`;
   }
 
@@ -659,7 +659,7 @@ export class MeasurementDatesPlugin {
     }
 
     const integralValue = isPSUM ? integral : integral / 3_600_000;
-    const unit = MeasurementDatesPlugin.resolveUnit(seriesLabel);
+    const unit = this.#seriesUnit(seriesIdx);
     const [number, integratedUnit] = MeasurementDatesPlugin.integrateUnit(integralValue, unit);
     return `∫: ${i18n.number(number, {}, integratedUnit)}`;
   }
@@ -721,6 +721,19 @@ export class MeasurementDatesPlugin {
       default:
         return [integratedValue, "h"];
     }
+  }
+
+  /**
+   * The unit of the series: by its label, or by its scale for series labelled otherwise
+   * (the dry snowfall level of several stations, labelled with the station names).
+   */
+  #seriesUnit(seriesIdx: number): AnalyzerUnit | "" {
+    const series = this.u.series[seriesIdx];
+    // DSL_SCALE of opts_DSL, not imported to keep this shared module free of the linea plot options
+    if (series.scale === "dsl") {
+      return "m";
+    }
+    return MeasurementDatesPlugin.resolveUnit(series.label as string);
   }
 
   static resolveUnit(seriesLabel: string): AnalyzerUnit | "" {

@@ -41,7 +41,8 @@ function calculateDrySnowfallLevel(
   return val < 0 ? 0 : val;
 }
 
-function getHourlyBucket(timestamp: number): number {
+/** the start of the hour of the timestamp, in which its values are collected */
+export function getHourlyBucket(timestamp: number): number {
   const date = new Date(timestamp);
   date.setMinutes(0, 0, 0);
   return date.getTime();
@@ -97,5 +98,31 @@ export function calculateHourlyDrySnowfallLevelSeries(
     }
 
     return hourlyMaximums.get(getHourlyBucket(timestamp)) ?? value;
+  });
+}
+
+/**
+ * Sums up the precipitation per hour, in the same hourly buckets as
+ * {@link calculateHourlyDrySnowfallLevelSeries}. The sum of an hour is placed at its first
+ * timestamp, the other timestamps of the hour stay `undefined`, so that a bar series draws one bar
+ * per hour. Hours without any measurement stay `undefined` as a whole.
+ */
+export function calculateHourlyPrecipitationSum(
+  timestamps: number[],
+  precipitation: ArrayLike<number | null>,
+): (number | undefined)[] {
+  const sumByHour = new Map<number, number>();
+  timestamps.forEach((timestamp, index) => {
+    const value = precipitation[index];
+    if (value == null || Number.isNaN(value)) {
+      return;
+    }
+    const bucket = getHourlyBucket(timestamp);
+    sumByHour.set(bucket, (sumByHour.get(bucket) ?? 0) + value);
+  });
+  return timestamps.map((timestamp, index) => {
+    const bucket = getHourlyBucket(timestamp);
+    const isFirstOfHour = index === 0 || getHourlyBucket(timestamps[index - 1]) !== bucket;
+    return isFirstOfHour ? sumByHour.get(bucket) : undefined;
   });
 }
