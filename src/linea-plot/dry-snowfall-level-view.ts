@@ -40,7 +40,12 @@ export class DrySnowfallLevelView extends StationView {
     await profileAsync("fetchSrc", () => this.fetchData("src"));
     this.measuredMaxTime = this.maxTime;
     this.charts.push(
-      new DrySnowfallLevelChart([...this.results], this.showTitle, this.measurementSelection),
+      new DrySnowfallLevelChart(
+        [...this.results],
+        this.showTitle,
+        this.measurementSelection,
+        this.getMicroRegionIDs(),
+      ),
     );
   }
 

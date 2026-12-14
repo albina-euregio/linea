@@ -318,22 +318,16 @@ export class LineaExportModal extends AbstractExportModal {
   /**
    * Generates a formatted title string from selected LineaCharts.
    *
-   * Creates a title combining station names and altitudes separated by em-dashes.
-   * Format: "Station1 (altitude1m) — Station2 (altitude2m) — ..."
+   * Combines the export titles of the charts (see `AbstractLineaChart.exportTitle`), separated by dashes.
+   * Format: "Station1 (altitude1m) – Station2 (altitude2m) – ..."
    *
    * @private
    * @returns {string} The formatted title string
    */
   #generateTitleString(): string {
-    const titles = this.#getActiveLineacharts().flatMap((lineachart) => lineachart.exportStations);
-    let title = "";
-    titles.forEach((t, i) => {
-      title += t.station + " (" + t.altitude + "m)";
-      if (!(titles.length == i + 1)) {
-        title += " – ";
-      }
-    });
-    return title;
+    return this.#getActiveLineacharts()
+      .map((lineachart) => lineachart.exportTitle)
+      .join(" – ");
   }
 
   /**
@@ -344,7 +338,7 @@ export class LineaExportModal extends AbstractExportModal {
    */
   #generateFilename(): string {
     const charts = this.#getActiveLineacharts();
-    const titles = charts.flatMap((c) => c.exportStations.map((s) => s.station));
+    const titles = charts.flatMap((c) => c.exportFilenameParts);
 
     const timestamps: number[] = charts[0].result.timestamps.filter(Boolean);
     if (timestamps.length === 0) {

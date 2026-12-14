@@ -99,6 +99,18 @@ export abstract class LineaView {
     return this.charts;
   }
 
+  /**
+   * The EAWS micro region IDs of the stations of this view, each once, in the order of the stations.
+   * Some providers append the name of the region to its ID (e.g. `AT-07-08 Lechtaler Alpen Mitte`),
+   * only the ID is kept.
+   */
+  getMicroRegionIDs(): string[] {
+    const ids = this.#features
+      .map((f) => f.properties.microRegionID?.trim().split(/\s+/)[0])
+      .filter((id): id is string => !!id);
+    return [...new Set(ids)];
+  }
+
   getDataURLsIndex(attribute: "src" | "lazysrc" | "wintersrc"): number {
     return ["src", "lazysrc", "wintersrc"].indexOf(attribute);
   }

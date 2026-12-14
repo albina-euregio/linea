@@ -25,14 +25,19 @@ export class DrySnowfallLevelChart extends AbstractLineaChart {
   /** the data of the last {@link setStations}, to update the precipitation after another selection */
   #shownStations: StationData[];
 
+  /** the micro regions of the stations, shown in the title */
+  readonly microRegionIDs: string[];
+
   constructor(
     stations: StationData[],
     showTitle: boolean,
     measurementSelection: MeasurementSelection,
+    microRegionIDs: string[] = [],
   ) {
     // all stations share the same timeline (see StationDataArray.mergeWith), the first one represents them
     super("#00000000", showTitle, stations[0], measurementSelection);
     this.stations = stations;
+    this.microRegionIDs = microRegionIDs;
     this.#shownStations = stations;
     this.precipitationStations = stations
       .map((station, i) => (station.values.PSUM?.some((v) => !Number.isNaN(v)) ? i : -1))
@@ -40,8 +45,15 @@ export class DrySnowfallLevelChart extends AbstractLineaChart {
     this.#createPlot();
   }
 
-  get exportStations(): StationData[] {
-    return this.stations;
+  get exportFilenameParts(): string[] {
+    return [i18n.message("linea:plotnames:drysnowfalllevel"), ...this.microRegionIDs];
+  }
+
+  /** the title of the plot, also without `showtitle` */
+  get exportTitle(): string {
+    const title = i18n.message("linea:plotnames:drysnowfalllevel");
+    const regions = this.microRegionIDs.join(", ");
+    return regions ? `${title} (${regions})` : title;
   }
 
   /** the station whose precipitation is shown */
@@ -172,7 +184,7 @@ export class DrySnowfallLevelChart extends AbstractLineaChart {
   }
 
   protected getStationTitle(): {} {
-    return this.showTitle ? { title: i18n.message("linea:plotnames:drysnowfalllevel") } : {};
+    return this.showTitle ? { title: this.exportTitle } : {};
   }
 }
 

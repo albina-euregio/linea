@@ -36,9 +36,14 @@ export abstract class AbstractLineaChart extends HTMLElement {
     this.result = result;
   }
 
-  /** the stations shown in this chart, for the title and filename of an export */
-  get exportStations(): Pick<StationData, "station" | "altitude">[] {
-    return [this.result];
+  /** the default title of an export of this chart, also its label in the chart list of the export */
+  get exportTitle(): string {
+    return `${this.result.station} (${this.result.altitude}m)`;
+  }
+
+  /** the parts of the filename of an export of this chart, joined with `_` */
+  get exportFilenameParts(): string[] {
+    return [this.result.station];
   }
 
   connectedCallback() {
