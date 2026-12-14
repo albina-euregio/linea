@@ -4,54 +4,39 @@ import { i18n, type MessageKeySuffix } from "../i18n";
 import { LineaOptsHelper } from "./linea-opts-helper";
 import { LineaChartParameter } from "./linea-chart-parameter";
 
+// default 0…500 cm (ticks every 100 cm), dynamic 0…1000 cm (every 200 cm)
+const HS_LIMITS = LineaChartParameter.dynamicLimits([
+  { min: 0, max: 500, step: 100 },
+  { min: 0, max: 1000, step: 200 },
+]);
+
+// default 0…100 mm (ticks every 20 mm), dynamic 0…150 mm (every 30 mm)
+const PSUM_LIMITS = LineaChartParameter.dynamicLimits([
+  { min: 0, max: 100, step: 20 },
+  { min: 0, max: 150, step: 30 },
+]);
+
 const HS = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:HS")} (cm)`,
   labelColor: "#08519C",
-  scale: {
-    range: (_u, _dataMin, dataMax) => {
-      if (dataMax > 500) {
-        return [0, 1000];
-      } else if (dataMax > 250) {
-        return [0, 500];
-      } else {
-        return [0, 250];
-      }
-    },
-  },
+  scale: { range: HS_LIMITS.range },
   axis: {
     scale: "y",
     stroke: "#08519C",
-    splits: LineaChartParameter.splits("y", {
-      mins: [0, 0, 0],
-      maxs: [250, 500, 1000],
-      splits: [
-        [0, 50, 100, 150, 200, 250],
-        [0, 100, 200, 300, 400, 500],
-        [0, 200, 400, 600, 800, 1000],
-      ],
-      splitcount: 9,
-    }),
+    splits: HS_LIMITS.splits,
   },
 });
 
 export const PSUM = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:PSUM")} (mm)`,
   labelColor: "#6aafd5",
-  scale: { range: (_u, _dataMin, dataMax) => (dataMax > 100 ? [0, 150] : [0, 100]) },
+  scale: { range: PSUM_LIMITS.range },
   axis: {
     scale: "y2",
     stroke: "#6aafd5",
     side: 1,
     grid: { show: false },
-    splits: LineaChartParameter.splits("y2", {
-      mins: [0, 0],
-      maxs: [100, 150],
-      splits: [
-        [0, 20, 40, 60, 80, 100],
-        [0, 30, 60, 90, 120, 150],
-      ],
-      splitcount: 0,
-    }),
+    splits: PSUM_LIMITS.splits,
   },
   series: {
     label: i18n.message("linea:parameter:PSUM"),

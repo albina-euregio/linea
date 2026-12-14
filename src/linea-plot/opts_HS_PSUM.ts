@@ -4,22 +4,26 @@ import { i18n } from "../i18n";
 import { LineaOptsHelper } from "./linea-opts-helper";
 import { LineaChartParameter } from "./linea-chart-parameter";
 
+// default 0…250 cm (ticks every 50 cm), dynamic 0…500 cm (every 100 cm)
+const HS_LIMITS = LineaChartParameter.dynamicLimits([
+  { min: 0, max: 250, step: 50 },
+  { min: 0, max: 500, step: 100 },
+]);
+
+// default 0…60 mm (ticks every 15 mm), dynamic 0…120 mm (every 30 mm)
+const PSUM_LIMITS = LineaChartParameter.dynamicLimits([
+  { min: 0, max: 60, step: 15 },
+  { min: 0, max: 120, step: 30 },
+]);
+
 export const HS = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:HS")} (cm)`,
   labelColor: "#08519C",
-  scale: { range: (_u, _dataMin, dataMax) => (dataMax > 200 ? [0, 400] : [0, 200]) },
+  scale: { range: HS_LIMITS.range },
   axis: {
     scale: "y",
     stroke: "#08519C",
-    splits: LineaChartParameter.splits("y", {
-      mins: [0, 0],
-      maxs: [200, 400],
-      splits: [
-        [0, 50, 100, 150, 200],
-        [0, 100, 200, 300, 400],
-      ],
-      splitcount: 5,
-    }),
+    splits: HS_LIMITS.splits,
   },
   series: {
     label: i18n.message("linea:parameter:HS"),
@@ -36,21 +40,13 @@ HS.forecastBand = LineaChartParameter.forecastBand(HS.series!, "rgba(8, 81, 156,
 export const PSUM = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:PSUM")} (mm)`,
   labelColor: "#6aafd5",
-  scale: { range: (_u, _dataMin, dataMax) => (dataMax > 60 ? [0, 120] : [0, 60]) },
+  scale: { range: PSUM_LIMITS.range },
   axis: {
     scale: "y2",
     stroke: "#6aafd5",
     side: 1,
     grid: { show: false },
-    splits: LineaChartParameter.splits("y2", {
-      mins: [0, 0],
-      maxs: [60, 120],
-      splits: [
-        [0, 15, 30, 45, 60],
-        [0, 30, 60, 90, 120],
-      ],
-      splitcount: 5,
-    }),
+    splits: PSUM_LIMITS.splits,
   },
   series: {
     label: i18n.message("linea:parameter:PSUM"),

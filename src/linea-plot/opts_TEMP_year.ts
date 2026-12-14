@@ -3,42 +3,34 @@ import { i18n, type MessageKeySuffix } from "../i18n";
 import { LineaOptsHelper } from "./linea-opts-helper";
 import { LineaChartParameter } from "./linea-chart-parameter";
 
+// default -30…20 ℃, dynamic -30…30 ℃ (ticks every 10 ℃)
+const TEMP_LIMITS = LineaChartParameter.dynamicLimits([
+  { min: -30, max: 20, step: 10 },
+  { min: -30, max: 30, step: 10 },
+]);
+
 const TA = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:TA")} (℃)`,
   labelColor: "#DE2D26",
-  scale: { range: (_u, dataMin, dataMax) => (dataMax > 20 ? [dataMin, dataMax] : [-30, 20]) },
+  scale: { range: TEMP_LIMITS.range },
   axis: {
     scale: "y",
     stroke: "#DE2D26",
-    splits: LineaChartParameter.splits("y", {
-      mins: [-30, -30],
-      maxs: [10, 30],
-      splits: [
-        [-30, -20, -10, 0, 10],
-        [-30, -20, -10, 0, 10, 20, 30],
-      ],
-      splitcount: 9,
-    }),
+    splits: TEMP_LIMITS.splits,
   },
 });
 
 const TSS = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:TSS")} (℃)`,
   labelColor: "#FC9272",
-  scale: { range: (_u, dataMin, dataMax) => (dataMax > 20 ? [dataMin, dataMax] : [-30, 20]) },
+  // all temperature series are drawn on "y": "y2" only mirrors it for the right axis;
+  // uPlot passes the min/max of "y" through this range, so it must not alter them (e.g. when zoomed)
+  scale: { from: "y", range: (_u, min, max) => [min, max] },
   axis: {
     scale: "y2",
     stroke: "#FC9272",
     side: 1,
-    splits: LineaChartParameter.splits("y2", {
-      mins: [-30, -30],
-      maxs: [10, 30],
-      splits: [
-        [-30, -20, -10, 0, 10],
-        [-30, -20, -10, 0, 10, 20, 30],
-      ],
-      splitcount: 9,
-    }),
+    splits: TEMP_LIMITS.splits,
     grid: { show: false },
   },
 });

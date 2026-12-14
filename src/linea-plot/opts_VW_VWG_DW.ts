@@ -4,34 +4,25 @@ import { i18n } from "../i18n";
 import { LineaOptsHelper } from "./linea-opts-helper";
 import { LineaChartParameter } from "./linea-chart-parameter";
 
+// the five possible wind velocity scales, 0…300 km/h at most
+const VW_LIMITS = LineaChartParameter.dynamicLimits([
+  { min: 0, max: 100, step: 25 },
+  { min: 0, max: 120, step: 30 },
+  { min: 0, max: 160, step: 40 },
+  { min: 0, max: 230, step: 60, splits: [0, 60, 120, 180, 230] },
+  { min: 0, max: 300, step: 75 },
+]);
+
 export const VW = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:VW")} (km∕h)`,
   labelColor: "#00E2B6",
-  scale: {
-    range: (_u, _dataMin, dataMax) => {
-      const closest = [100, 120, 160, 230, 300].reduce((prev, curr) =>
-        dataMax > prev && dataMax <= curr ? curr : prev,
-      );
-      return [0, closest];
-    },
-  },
+  scale: { range: VW_LIMITS.range },
   axis: {
     scale: "y",
     side: 3,
     stroke: "#00E2B6",
     grid: { show: true },
-    splits: LineaChartParameter.splits("y", {
-      mins: [0, 0, 0, 0, 0],
-      maxs: [100, 120, 160, 230, 300],
-      splits: [
-        [0, 25, 50, 75, 100],
-        [0, 30, 60, 90, 120],
-        [0, 40, 80, 120, 160],
-        [0, 60, 120, 180, 230],
-        [0, 75, 150, 225, 300],
-      ],
-      splitcount: 5,
-    }),
+    splits: VW_LIMITS.splits,
     values: (_, vals) => vals.map((v) => v.toString()),
   },
   series: {

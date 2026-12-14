@@ -21,27 +21,54 @@
         cursor: pointer;
         margin-bottom: 4px;
       }
-      nav .stations {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-      }
-      nav button {
-        padding: 4px 8px;
-        background: transparent;
-        color: inherit;
+      nav .map {
+        position: relative;
+        height: 500px;
+        overflow: hidden;
         border: 1px solid #b1c1c7;
-        border-radius: 0;
-        cursor: pointer;
-        font: inherit;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
+        background: light-dark(#f2efe9, #222);
       }
-      nav button:hover {
-        border-color: #19abff;
-        color: #19abff;
+      nav .map img {
+        position: absolute;
+        user-select: none;
+        pointer-events: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        nav .map .tiles {
+          filter: invert(1) hue-rotate(180deg) brightness(0.9);
+        }
+      }
+      nav .map button {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        margin: -6px 0 0 -6px;
+        padding: 0;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        background: #565f61;
+        cursor: pointer;
+      }
+      nav .map button:hover,
+      nav .map button:focus-visible {
+        background: #19abff;
+        z-index: 1;
+      }
+      nav .map button.selected {
+        background: #19abff;
+        width: 16px;
+        height: 16px;
+        margin: -8px 0 0 -8px;
+        z-index: 2;
+      }
+      nav .map .attribution {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        z-index: 3;
+        padding: 0 4px;
+        font-size: 11px;
+        background: light-dark(rgb(255 255 255 / 0.8), rgb(0 0 0 / 0.6));
       }
     </style>
   </head>
@@ -49,7 +76,13 @@
     <nav>
       <details open>
         <summary>Stations</summary>
-        <div class="stations"></div>
+        <div class="map">
+          <span class="attribution"
+            >&copy;
+            <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>
+            contributors</span
+          >
+        </div>
       </details>
     </nav>
     <linea-plot
@@ -58,11 +91,11 @@
       showtitle
       showexport
       showdatepicker
-      forecast='{"model": { "t0": "2026-11-04T14:15:41.000Z" }, "latlong": "47.180105,11.288011"}'
+      forecast='{"latlong": "47.180105,11.288011"}'
     >
     </linea-plot>
     <script type="module" src="./src/aws-stats/main"></script>
     <script type="module" src="./src/main"></script>
-    <script type="module" src="./index-nav-buttons"></script>
+    <script type="module" src="./index-nav-map"></script>
   </body>
 </html>

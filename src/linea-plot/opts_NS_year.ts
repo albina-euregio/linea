@@ -7,16 +7,11 @@ import { LineaChartParameter } from "./linea-chart-parameter";
 export const NS = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:newsnow")} (cm)`,
   labelColor: "#DE2D26",
-  scale: { range: [0, 70] },
+  scale: { range: [0, 75] },
   axis: {
     scale: "y",
     stroke: "#DE2D26",
-    splits: LineaChartParameter.splits("y", {
-      mins: [0],
-      maxs: [70],
-      splits: [[0, 20, 40, 60]],
-      splitcount: 9,
-    }),
+    splits: [0, 15, 30, 45, 60, 75],
   },
   series: {
     label: i18n.message("linea:parameter:newsnow"),

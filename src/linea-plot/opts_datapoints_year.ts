@@ -4,34 +4,21 @@ import { i18n } from "../i18n";
 import { LineaOptsHelper } from "./linea-opts-helper";
 import { LineaChartParameter } from "./linea-chart-parameter";
 
+// default 0…50 (ticks every 10), dynamic 0…65 (every 10) and 0…90 (every 15)
+const DATAPOINTS_LIMITS = LineaChartParameter.dynamicLimits([
+  { min: 0, max: 50, step: 10 },
+  { min: 0, max: 65, step: 10 },
+  { min: 0, max: 90, step: 15 },
+]);
+
 export const DATAPOINTS = new LineaChartParameter({
   label: i18n.message("linea:parameter:DATAPOINTS:amount"),
   labelColor: "#00ff55ff",
-  scale: {
-    range: (_u, _dataMin, dataMax) => {
-      if (dataMax > 70) {
-        return [0, 90];
-      } else if (dataMax > 50) {
-        return [0, 70];
-      } else if (dataMax > 30) {
-        return [0, 50];
-      } else return [0, 30];
-    },
-  },
+  scale: { range: DATAPOINTS_LIMITS.range },
   axis: {
     scale: "y",
     stroke: "#00ff55ff",
-    splits: LineaChartParameter.splits("y", {
-      mins: [0, 0, 0, 0],
-      maxs: [30, 50, 70, 90],
-      splits: [
-        [0, 10, 20, 30],
-        [0, 15, 30, 45],
-        [0, 20, 40, 60],
-        [0, 25, 50, 75],
-      ],
-      splitcount: 9,
-    }),
+    splits: DATAPOINTS_LIMITS.splits,
   },
   series: {
     label: i18n.message("linea:parameter:DATAPOINTS:amount"),
