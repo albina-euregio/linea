@@ -10,6 +10,12 @@ const HS_LIMITS = LineaChartParameter.dynamicLimits([
   { min: 0, max: 500, step: 100 },
 ]);
 
+// default 0…60 mm (ticks every 15 mm), dynamic 0…120 mm (every 30 mm)
+const PSUM_LIMITS = LineaChartParameter.dynamicLimits([
+  { min: 0, max: 60, step: 15 },
+  { min: 0, max: 120, step: 30 },
+]);
+
 export const HS = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:HS")} (cm)`,
   labelColor: "#08519C",
@@ -34,13 +40,13 @@ HS.forecastBand = LineaChartParameter.forecastBand(HS.series!, "rgba(8, 81, 156,
 export const PSUM = new LineaChartParameter({
   label: `${i18n.message("linea:parameter:PSUM")} (mm)`,
   labelColor: "#6aafd5",
-  scale: { range: [0, 100] },
+  scale: { range: PSUM_LIMITS.range },
   axis: {
     scale: "y2",
     stroke: "#6aafd5",
     side: 1,
     grid: { show: false },
-    splits: [0, 20, 40, 60, 80, 100],
+    splits: PSUM_LIMITS.splits,
   },
   series: {
     label: i18n.message("linea:parameter:PSUM"),
