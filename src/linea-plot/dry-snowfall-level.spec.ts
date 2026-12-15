@@ -1,5 +1,7 @@
-import { describe, expect, test } from "vite-plus/test";
+import "temporal-polyfill/global";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { calculateHourlyPrecipitationSum } from "./dry-snowfall-level";
+import { i18n } from "../i18n";
 
 const t0 = new Date(2026, 11, 10, 12).getTime();
 const minutes = (m: number) => t0 + m * 60_000;
@@ -25,5 +27,18 @@ describe("calculateHourlyPrecipitationSum", () => {
       0.5,
       undefined,
     ]);
+  });
+
+  test("keeps the repeated hour separate when the clocks go back", () => {
+    vi.spyOn(i18n, "timezone").mockReturnValue("Europe/Vienna");
+    // 2026-10-25 02:00 and 02:30 CEST, then 02:00 and 02:30 CET
+    const timestamps = [0, 30, 60, 90].map((m) => Date.UTC(2026, 9, 25, 0, m));
+    expect(calculateHourlyPrecipitationSum(timestamps, [1, 2, 3, 4])).toEqual([
+      3,
+      undefined,
+      7,
+      undefined,
+    ]);
+    vi.restoreAllMocks();
   });
 });

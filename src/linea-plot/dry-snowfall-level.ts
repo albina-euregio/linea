@@ -1,3 +1,5 @@
+import { i18n } from "../i18n";
+
 export type TemperatureAxisMode = "dewpoint" | "dry-snowfall-level";
 
 /**
@@ -50,11 +52,15 @@ export function drySnowfallLevel(
   return altitude + (calculateWetBulb(ta, rh) - tpsyThreshold) / 0.006;
 }
 
-/** the start of the hour of the timestamp, in which its values are collected */
-function getHourlyBucket(timestamp: number): number {
-  const date = new Date(timestamp);
-  date.setMinutes(0, 0, 0);
-  return date.getTime();
+/**
+ * The start of the hour of the timestamp, in which its values are collected. Rounding the
+ * zoned date-time keeps its UTC offset, so that the hour repeated when the clocks go back
+ * (e.g. 02:00 CEST and 02:00 CET) are two buckets.
+ */
+function getHourlyBucket(timestamp: number, timeZone: string): number {
+  return Temporal.Instant.fromEpochMilliseconds(timestamp)
+    .toZonedDateTimeISO(timeZone)
+    .round({ smallestUnit: "hour", roundingMode: "floor" }).epochMilliseconds;
 }
 
 const hourlyBucketsCache = new WeakMap<ArrayLike<number>, number[]>();
@@ -67,7 +73,8 @@ const hourlyBucketsCache = new WeakMap<ArrayLike<number>, number[]>();
 export function getHourlyBuckets(timestamps: ArrayLike<number>): number[] {
   let buckets = hourlyBucketsCache.get(timestamps);
   if (!buckets) {
-    buckets = Array.from(timestamps, getHourlyBucket);
+    const timeZone = i18n.timezone();
+    buckets = Array.from(timestamps, (timestamp) => getHourlyBucket(timestamp, timeZone));
     hourlyBucketsCache.set(timestamps, buckets);
   }
   return buckets;
