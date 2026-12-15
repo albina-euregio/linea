@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import type { Unit } from "./units";
 import { alignTimestampsWasm } from "./smet-wasm";
-import { drySnowfallLevel } from "../linea-plot/dry-snowfall-level";
+import { drySnowfallLevel } from "./dry-snowfall-level";
 
 /**
  * Parameter type following the [SMET specification](https://code.wsl.ch/snow-models/meteoio/-/blob/master/doc/SMET_specifications.pdf)
