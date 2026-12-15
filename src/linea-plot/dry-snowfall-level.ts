@@ -4,12 +4,14 @@ import { drySnowfallLevel } from "../data/dry-snowfall-level";
 export type TemperatureAxisMode = "dewpoint" | "dry-snowfall-level";
 
 /**
- * The start of the hour of the timestamp, in which its values are collected. Rounding the
- * zoned date-time keeps its UTC offset, so that the hour repeated when the clocks go back
- * (e.g. 02:00 CEST and 02:00 CET) are two buckets.
+ * The start of the hour, in which the values of the timestamp are collected. As in SMET (MeteoIO),
+ * a timestamp ends its measurement interval (e.g. PSUM at 11:00 is the precipitation of
+ * 10:50–11:00), so it belongs to the hour it ends: 10:10 … 11:00 make up the hour 10:00–11:00.
+ * Rounding the zoned date-time keeps its UTC offset, so that the hour repeated when the clocks go
+ * back (e.g. 02:00 CEST and 02:00 CET) are two buckets.
  */
 function getHourlyBucket(timestamp: number, timeZone: string): number {
-  return Temporal.Instant.fromEpochMilliseconds(timestamp)
+  return Temporal.Instant.fromEpochMilliseconds(timestamp - 1)
     .toZonedDateTimeISO(timeZone)
     .round({ smallestUnit: "hour", roundingMode: "floor" }).epochMilliseconds;
 }
@@ -17,7 +19,7 @@ function getHourlyBucket(timestamp: number, timeZone: string): number {
 const hourlyBucketsCache = new WeakMap<ArrayLike<number>, number[]>();
 
 /**
- * The start of the hour of each timestamp, in which its values are collected. Computed once per
+ * The start of the hour, in which the values of each timestamp are collected. Computed once per
  * timestamps array (which is not modified after creation), as the bars are positioned with it
  * whenever their paths are rebuilt, e.g. on every zoom.
  */
