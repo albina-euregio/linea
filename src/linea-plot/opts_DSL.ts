@@ -5,7 +5,7 @@ import { LineaOptsHelper } from "./linea-opts-helper";
 import { LineaChartParameter } from "./linea-chart-parameter";
 import { OptsHelper } from "../shared/opts-helper";
 import { PSUM } from "./opts_HS_PSUM";
-import { getHourlyBucket } from "./dry-snowfall-level";
+import { getHourlyBuckets } from "./dry-snowfall-level";
 
 /**
  * Scale of the dry snowfall level curves, in m.
@@ -163,7 +163,7 @@ export const Precipitation = new LineaChartParameter({
     paths: uPlot.paths.bars!({
       disp: {
         // each bar starts at the start of its hour (align 1) and is almost an hour wide
-        x0: { unit: 1, values: (u) => Array.from(u.data[0], getHourlyBucket) },
+        x0: { unit: 1, values: (u) => getHourlyBuckets(u.data[0]) },
         size: { unit: 1, values: () => [HOURLY_BAR_WIDTH] },
       },
     }),
@@ -173,9 +173,8 @@ export const Precipitation = new LineaChartParameter({
     // the sum is stored at the first timestep of the hour only, but holds for the whole hour
     value: (u, v, seriesIdx, idx) => {
       if (v == null && idx != null) {
-        const x = u.data[0];
-        const hour = getHourlyBucket(x[idx]);
-        for (let i = idx - 1; i >= 0 && getHourlyBucket(x[i]) === hour; i--) {
+        const buckets = getHourlyBuckets(u.data[0]);
+        for (let i = idx - 1; i >= 0 && buckets[i] === buckets[idx]; i--) {
           v = u.data[seriesIdx][i] ?? null;
         }
       }

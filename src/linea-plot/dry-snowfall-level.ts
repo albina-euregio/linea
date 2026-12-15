@@ -51,10 +51,26 @@ export function drySnowfallLevel(
 }
 
 /** the start of the hour of the timestamp, in which its values are collected */
-export function getHourlyBucket(timestamp: number): number {
+function getHourlyBucket(timestamp: number): number {
   const date = new Date(timestamp);
   date.setMinutes(0, 0, 0);
   return date.getTime();
+}
+
+const hourlyBucketsCache = new WeakMap<ArrayLike<number>, number[]>();
+
+/**
+ * The start of the hour of each timestamp, in which its values are collected. Computed once per
+ * timestamps array (which is not modified after creation), as the bars are positioned with it
+ * whenever their paths are rebuilt, e.g. on every zoom.
+ */
+export function getHourlyBuckets(timestamps: ArrayLike<number>): number[] {
+  let buckets = hourlyBucketsCache.get(timestamps);
+  if (!buckets) {
+    buckets = Array.from(timestamps, getHourlyBucket);
+    hourlyBucketsCache.set(timestamps, buckets);
+  }
+  return buckets;
 }
 
 /**
@@ -88,26 +104,26 @@ export function calculateHourlyDrySnowfallLevelSeries(
     return Math.max(0, drySnowfallLevel(currentTemperature, currentHumidity, altitude));
   });
 
+  const buckets = getHourlyBuckets(timestamps);
   const hourlyMaximums = new Map<number, number>();
   rawValues.forEach((value, index) => {
     if (value == null) {
       return;
     }
 
-    const bucket = getHourlyBucket(timestamps[index]);
+    const bucket = buckets[index];
     hourlyMaximums.set(
       bucket,
       Math.max(hourlyMaximums.get(bucket) ?? Number.NEGATIVE_INFINITY, value),
     );
   });
 
-  return timestamps.map((timestamp, index) => {
-    const value = rawValues[index];
+  return rawValues.map((value, index) => {
     if (value == null) {
       return null;
     }
 
-    return hourlyMaximums.get(getHourlyBucket(timestamp)) ?? value;
+    return hourlyMaximums.get(buckets[index]) ?? value;
   });
 }
 
@@ -121,18 +137,17 @@ export function calculateHourlyPrecipitationSum(
   timestamps: number[],
   precipitation: ArrayLike<number | null>,
 ): (number | undefined)[] {
+  const buckets = getHourlyBuckets(timestamps);
   const sumByHour = new Map<number, number>();
-  timestamps.forEach((timestamp, index) => {
+  buckets.forEach((bucket, index) => {
     const value = precipitation[index];
     if (value == null || Number.isNaN(value)) {
       return;
     }
-    const bucket = getHourlyBucket(timestamp);
     sumByHour.set(bucket, (sumByHour.get(bucket) ?? 0) + value);
   });
-  return timestamps.map((timestamp, index) => {
-    const bucket = getHourlyBucket(timestamp);
-    const isFirstOfHour = index === 0 || getHourlyBucket(timestamps[index - 1]) !== bucket;
+  return buckets.map((bucket, index) => {
+    const isFirstOfHour = index === 0 || buckets[index - 1] !== bucket;
     return isFirstOfHour ? sumByHour.get(bucket) : undefined;
   });
 }
