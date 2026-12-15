@@ -533,7 +533,10 @@ export class MeasurementDatesPlugin {
       return "n/a";
     }
     const unit = this.#seriesUnit(seriesIdx);
-    const value = this.u.data[seriesIdx][dataIdx2] - this.u.data[seriesIdx][dataIdx1];
+    // the difference of two hourly sums is meaningless, the precipitation in between is wanted
+    const value = this.#isHourlySum(seriesIdx)
+      ? this.#sum(dataIdx1, dataIdx2, seriesIdx)
+      : this.u.data[seriesIdx][dataIdx2] - this.u.data[seriesIdx][dataIdx1];
     return `${i18n.number(value, {}, unit)}`;
   }
 
@@ -632,7 +635,9 @@ export class MeasurementDatesPlugin {
     const seriesLabel = this.u.series[seriesIdx].label as string;
     const isPSUM = seriesLabel == i18n.message("linea:parameter:PSUM");
     let integral = 0;
-    if (isPSUM) {
+    if (this.#isHourlySum(seriesIdx)) {
+      integral = this.#sum(dataIdx1, dataIdx2, seriesIdx);
+    } else if (isPSUM) {
       for (let i = 1; i < dataSlice.length; i++) {
         const y0 = dataSlice[i - 1];
         const y1 = dataSlice[i];
@@ -721,6 +726,29 @@ export class MeasurementDatesPlugin {
       default:
         return [integratedValue, "h"];
     }
+  }
+
+  /**
+   * Whether the series holds hourly sums, e.g. the precipitation of the dry snowfall level view,
+   * which are summed up instead of integrated.
+   */
+  #isHourlySum(seriesIdx: number): boolean {
+    // HOURLY_PSUM_SCALE of opts_DSL, not imported to keep this shared module free of the linea plot options
+    return this.u.series[seriesIdx].scale === "psum-hourly";
+  }
+
+  /** The sum of the (non-missing) values from `dataIdx1` to `dataIdx2` */
+  #sum(dataIdx1: number, dataIdx2: number, seriesIdx: number): number {
+    const dataMinIdx = Math.min(dataIdx1, dataIdx2);
+    const dataMaxIdx = Math.max(dataIdx1, dataIdx2);
+    let sum = 0;
+    for (let i = dataMinIdx; i <= dataMaxIdx; i++) {
+      const value = this.u.data[seriesIdx][i];
+      if (value != null && !Number.isNaN(value)) {
+        sum += value;
+      }
+    }
+    return sum;
   }
 
   /**

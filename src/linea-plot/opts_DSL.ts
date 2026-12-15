@@ -14,6 +14,12 @@ import { getHourlyBuckets } from "./dry-snowfall-level";
 export const DSL_SCALE = "dsl";
 
 /**
+ * Scale of the hourly precipitation sums, in mm.
+ * The analyzer sums up the series on this scale, as they are not accumulated like {@link PSUM}.
+ */
+export const HOURLY_PSUM_SCALE = "psum-hourly";
+
+/**
  * Line colours of the stations, assigned in this fixed order (validated categorical palette:
  * colour vision deficiency safe for adjacent slots). From the 9th station on, the colours repeat dashed.
  */
@@ -152,6 +158,7 @@ export const Precipitation = new LineaChartParameter({
   },
   axis: {
     ...PSUM.axis,
+    scale: HOURLY_PSUM_SCALE,
     // the splits of PSUM are made for the accumulated sum
     splits: (u, _axisIdx, min, max) => {
       const dsl = u.scales[DSL_SCALE];
@@ -160,6 +167,7 @@ export const Precipitation = new LineaChartParameter({
   },
   series: {
     ...PSUM.series,
+    scale: HOURLY_PSUM_SCALE,
     paths: uPlot.paths.bars!({
       disp: {
         // each bar starts at the start of its hour (align 1) and is almost an hour wide
