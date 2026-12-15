@@ -484,12 +484,15 @@ export class LineaChart extends AbstractLineaChart {
         this.result.forecast.values.TA,
         this.result.forecast.values.RH,
       );
-      const forecastDsl = calculateHourlyDrySnowfallLevelSeries(
-        this.result.forecast.timestamps,
-        this.result.altitude,
-        this.result.forecast.values.TA,
-        this.result.forecast.values.RH,
-      );
+      // same condition as in setData, otherwise the data does not match the series
+      const forecastDsl = this.activateDrySnowfallLevel
+        ? calculateHourlyDrySnowfallLevelSeries(
+            this.result.forecast.timestamps,
+            this.result.altitude,
+            this.result.forecast.values.TA,
+            this.result.forecast.values.RH,
+          )
+        : undefined;
       if (forecastTd) {
         this.addSeries(plot, opts_TA_TD_TSS.TD.forecast, forecastTd);
       }
