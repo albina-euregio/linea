@@ -360,7 +360,7 @@ export abstract class AbstractExportModal {
       .map((plot, index) => {
         let title = "";
         if (plot instanceof AbstractLineaChart) {
-          title = `${plot.result.station} (${plot.result.altitude}m)`;
+          title = plot.exportTitle;
         } else {
           const titleFromDom = plot?.root.querySelector(".u-title")?.textContent?.trim();
           const titleFromOpts = (plot as unknown as { opts?: { title?: string } } | null)?.opts

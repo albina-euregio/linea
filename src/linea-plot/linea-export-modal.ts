@@ -79,6 +79,12 @@ export class LineaExportModal extends AbstractExportModal {
     this.exportResult.style.display = "none";
 
     this.addDiagramsToExportSettings(this.lineaPlot.view.charts);
+    const interactive = this.lineaPlot.view.supportsInteractiveExport;
+    (this.modal.querySelector("#btnExportIframe") as HTMLElement).style.display = interactive
+      ? ""
+      : "none";
+    (this.modal.querySelector("#btnExportInteractiveBlog") as HTMLElement).style.display =
+      interactive && this.lineaPlot.hasAttribute("showinteractiveblogexport") ? "block" : "none";
 
     (document.getElementById("exportTitle") as HTMLInputElement)!.value =
       this.#generateTitleString();
@@ -149,6 +155,7 @@ export class LineaExportModal extends AbstractExportModal {
           if (lc.plotnames[index] === i18n.message("linea:plotnames:temperature")) {
             set("TA", this.#getSeriesData(plot, i18n.message("linea:parameter:TA")));
             set("TD", this.#getSeriesData(plot, i18n.message("linea:parameter:TD")));
+            set("DrySnowfallLevel", this.#getSeriesData(plot, i18n.message("linea:parameter:DSL")));
             set("TSS", this.#getSeriesData(plot, i18n.message("linea:parameter:TSS")));
           } else if (lc.plotnames[index] === i18n.message("linea:plotnames:wind")) {
             set("VW", this.#getSeriesData(plot, i18n.message("linea:parameter:VW")));
@@ -311,27 +318,16 @@ export class LineaExportModal extends AbstractExportModal {
   /**
    * Generates a formatted title string from selected LineaCharts.
    *
-   * Creates a title combining station names and altitudes separated by em-dashes.
-   * Format: "Station1 (altitude1m) — Station2 (altitude2m) — ..."
+   * Combines the export titles of the charts (see `AbstractLineaChart.exportTitle`), separated by dashes.
+   * Format: "Station1 (altitude1m) – Station2 (altitude2m) – ..."
    *
    * @private
    * @returns {string} The formatted title string
    */
   #generateTitleString(): string {
-    const titles: { station: string; altitude: number }[] = [];
-    for (const lineachart of this.#getActiveLineacharts()) {
-      const station = lineachart.result.station;
-      const altitude = lineachart.result.altitude;
-      titles.push({ station, altitude });
-    }
-    let title = "";
-    titles.forEach((t, i) => {
-      title += t.station + " (" + t.altitude + "m)";
-      if (!(titles.length == i + 1)) {
-        title += " – ";
-      }
-    });
-    return title;
+    return this.#getActiveLineacharts()
+      .map((lineachart) => lineachart.exportTitle)
+      .join(" – ");
   }
 
   /**
@@ -342,7 +338,7 @@ export class LineaExportModal extends AbstractExportModal {
    */
   #generateFilename(): string {
     const charts = this.#getActiveLineacharts();
-    const titles = charts.map((c) => c.result.station);
+    const titles = charts.flatMap((c) => c.exportFilenameParts);
 
     const timestamps: number[] = charts[0].result.timestamps.filter(Boolean);
     if (timestamps.length === 0) {

@@ -6,10 +6,11 @@ import cssuPlot from "uplot/dist/uPlot.min.css?raw";
 import { WinterView } from "./linea-plot/winter-view";
 import type { LineaView } from "./linea-view";
 import { StationView } from "./linea-plot/station-view";
+import { DrySnowfallLevelView } from "./linea-plot/dry-snowfall-level-view";
 import { KeyDispatcher, type KeyHandler } from "./shared/key-dispatcher";
 import { isDataAvailable } from "./data/data-availability";
 
-type LineaViewType = "station" | "winter";
+type LineaViewType = "station" | "winter" | "drysnowfalllevel";
 
 /**
  * LineaPlot Web Component
@@ -33,6 +34,10 @@ type LineaViewType = "station" | "winter";
  * - `showsurfacehoarseries` {boolean} - When present, display a series which shows the surface hoar potential
  * - `showexport` - toggles if the export button is shown
  * - `showinteractiveblogexport` - toggles if the export for the interactive blog button is shown, just in combination with `showexport`
+ * - `activatedrysnowfalllevel` - activate the dry snowfall level calculation
+ * - `drysnowfalllevelfeatures` {string} - JSON-encoded array of features (stations, as in `features`) for the dry snowfall level view:
+ *    one plot with the dry snowfall level of all these stations, and the hourly precipitation of one of them with a precipitation gauge
+ *    (selectable above the plot, or with the arrow up/down keys). Without `features`, only this view is shown, otherwise a button switches to it.
  * - `forecast` {string} - Optional JSON-encoded forecast object, or an array of them with one entry per station. A single object
  *    or an array with one entry applies to all stations. Use `null` in an array to skip forecast for specific stations. A forecast object has:
  *    - `latlong` - coordinates (`"lat,lon"` or `[lat, lon]`) to fetch the GeoSphere forecast for, which loads lazily when navigating past
@@ -97,7 +102,8 @@ type LineaViewType = "station" | "winter";
  */
 export class LineaPlot extends HTMLElement {
   static FEATURES = "features" as const;
-  static observedAttributes = [LineaPlot.FEATURES];
+  static DRY_SNOWFALL_LEVEL_FEATURES = "drysnowfalllevelfeatures" as const;
+  static observedAttributes = [LineaPlot.FEATURES, LineaPlot.DRY_SNOWFALL_LEVEL_FEATURES];
   private isLoaded: boolean = false;
 
   private exportModal!: LineaExportModal;
@@ -105,6 +111,7 @@ export class LineaPlot extends HTMLElement {
   private styleTag!: HTMLStyleElement;
   private winterviewBtn?: HTMLButtonElement;
   private winterviewBtnLabel?: HTMLSpanElement;
+  private drySnowfallLevelBtn?: HTMLButtonElement;
   private helpBtn!: HTMLButtonElement;
   private helpHint!: HTMLDivElement;
   private daterangeContainer!: HTMLDivElement;
@@ -241,7 +248,7 @@ export class LineaPlot extends HTMLElement {
     if (!this.isLoaded) {
       return;
     }
-    if (name === LineaPlot.FEATURES) {
+    if (name === LineaPlot.FEATURES || name === LineaPlot.DRY_SNOWFALL_LEVEL_FEATURES) {
       this.#loadViews().then(() => {
         this.#updateWinterViewButton();
       });
@@ -251,7 +258,11 @@ export class LineaPlot extends HTMLElement {
   /**
    * Reload all views with the new data from updated attributes
    */
+  /** counts the calls of {@link #loadViews}, only the latest one shows its view (or error) */
+  #loadViewsSeq = 0;
+
   async #loadViews(): Promise<void> {
+    const seq = ++this.#loadViewsSeq;
     if (this.view) {
       for (const chart of this.view.getCharts()) {
         this.removeChild(chart);
@@ -264,19 +275,44 @@ export class LineaPlot extends HTMLElement {
     this.#lazySrcHint = undefined;
 
     this.lineaViews = new Map();
-    if (!this.hasAttribute("showonlywinter")) {
-      this.lineaViews.set("station", new StationView(this.backgroundColors, this));
+    try {
+      if (!this.hasAttribute("showonlywinter")) {
+        this.lineaViews.set("station", new StationView(this.backgroundColors, this));
+        if (this.#hasFeatures(LineaPlot.DRY_SNOWFALL_LEVEL_FEATURES)) {
+          this.lineaViews.set(
+            "drysnowfalllevel",
+            new DrySnowfallLevelView(this.backgroundColors, this),
+          );
+        }
+      }
+      this.lineaViews.set("winter", new WinterView(this.backgroundColors, this));
+    } catch (error) {
+      // e.g. invalid features, which are parsed in the view constructors
+      console.error(error);
+      this.#showError(i18n.message("linea:error:loadfailed"));
+      return;
     }
-    this.lineaViews.set("winter", new WinterView(this.backgroundColors, this));
 
     if (this.hasAttribute("showonlywinter")) {
       this.view = this.lineaViews.get("winter")!;
+    } else if (
+      this.lineaViews.has("drysnowfalllevel") &&
+      !this.hasAttribute("data") &&
+      !this.#hasFeatures(LineaPlot.FEATURES)
+    ) {
+      this.view = this.lineaViews.get("drysnowfalllevel")!;
     } else {
       this.view = this.lineaViews.get("station")!;
     }
+    this.#updateViewButtons();
+    const view = this.view;
     try {
-      await this.view.initialize();
+      await view.initialize();
     } catch (error: any) {
+      if (seq !== this.#loadViewsSeq) {
+        // the attributes changed again while loading, the newer call is responsible
+        return;
+      }
       if (error === "Empty src array!") {
         console.warn("No data to load for the " + this.#getCurrentViewKey() + " view");
         this.#showError(i18n.message("linea:error:nosrc"));
@@ -286,8 +322,21 @@ export class LineaPlot extends HTMLElement {
       }
       return;
     }
-    this.view.onSwitchTo();
-    this.view.show();
+    if (seq !== this.#loadViewsSeq) {
+      return;
+    }
+    view.onSwitchTo();
+    view.show();
+  }
+
+  /** whether the attribute contains a non-empty JSON array of features */
+  #hasFeatures(attribute: string): boolean {
+    try {
+      const features: unknown = JSON.parse(this.getAttribute(attribute) || "[]");
+      return Array.isArray(features) && features.length > 0;
+    } catch {
+      return false;
+    }
   }
 
   #errorMessage: HTMLElement | undefined;
@@ -330,12 +379,18 @@ export class LineaPlot extends HTMLElement {
         await view.initialize();
       } catch (error: any) {
         console.error(error);
-        if (this.winterviewBtn) {
+        if (viewkey === "winter" && this.winterviewBtn) {
+          // no winter data available
           this.winterviewBtn.style.display = "none";
+        } else {
+          // keep the button, so that loading can be retried
+          this.#showError(i18n.message("linea:error:loadfailed"));
         }
         return;
       }
     }
+    this.#errorMessage?.remove();
+    this.#errorMessage = undefined;
 
     this.view.onSwitchFrom();
     for (const chart of this.view.getCharts()) {
@@ -350,6 +405,39 @@ export class LineaPlot extends HTMLElement {
     view.onSwitchTo();
 
     this.updateValidDateInputs();
+    this.#updateViewButtons();
+  }
+
+  /**
+   * Switches to the given view, or back to the station view if it is the current one.
+   */
+  async #toggleView(viewkey: Exclude<LineaViewType, "station">): Promise<void> {
+    await this.#switchView(this.#getCurrentViewKey() === viewkey ? "station" : viewkey);
+  }
+
+  /**
+   * Updates the labels of the view buttons to the current view, and shows the dry snowfall level button where it can switch.
+   */
+  #updateViewButtons() {
+    const current = this.#getCurrentViewKey();
+    if (this.winterviewBtnLabel) {
+      this.winterviewBtnLabel.textContent = i18n.message(
+        current === "winter"
+          ? "linea:controls:value:winterview:station"
+          : "linea:controls:value:winterview:winter",
+      );
+    }
+    if (this.drySnowfallLevelBtn) {
+      // a toggle needs the station view to go back to
+      const available = this.lineaViews.has("drysnowfalllevel") && current !== "winter";
+      const toggles = available && this.#hasFeatures(LineaPlot.FEATURES);
+      this.drySnowfallLevelBtn.style.display = toggles ? "" : "none";
+      this.drySnowfallLevelBtn.textContent = i18n.message(
+        current === "drysnowfalllevel"
+          ? "linea:controls:value:winterview:station"
+          : "linea:controls:value:drysnowfalllevel",
+      );
+    }
   }
 
   /**
@@ -480,6 +568,17 @@ export class LineaPlot extends HTMLElement {
       });
       menu.appendChild(exportbtn);
     }
+    this.drySnowfallLevelBtn = document.createElement("button");
+    this.drySnowfallLevelBtn.classList.add("toggle-btn");
+    this.drySnowfallLevelBtn.setAttribute("type", "button");
+    // shown by #updateViewButtons if there are stations for the dry snowfall level view
+    this.drySnowfallLevelBtn.style.display = "none";
+    this.drySnowfallLevelBtn.addEventListener("click", () => {
+      void this.runWithButtonLoading(this.drySnowfallLevelBtn!, () =>
+        this.#toggleView("drysnowfalllevel"),
+      );
+    });
+    menu.appendChild(this.drySnowfallLevelBtn);
     this.winterviewBtn = document.createElement("button");
     this.winterviewBtn.id = "winterviewbtn";
     // hidden until #updateWinterViewButton confirms that winter data exists
@@ -498,20 +597,7 @@ export class LineaPlot extends HTMLElement {
     this.winterviewBtn.addEventListener("click", () => {
       if (this.winterviewBtn.classList.contains("loading")) return;
 
-      void this.runWithButtonLoading(this.winterviewBtn, async () => {
-        const currentViewKey = this.#getCurrentViewKey();
-        if (currentViewKey === "station") {
-          await this.#switchView("winter");
-          this.winterviewBtnLabel.textContent = i18n.message(
-            "linea:controls:value:winterview:station",
-          );
-        } else {
-          await this.#switchView("station");
-          this.winterviewBtnLabel.textContent = i18n.message(
-            "linea:controls:value:winterview:winter",
-          );
-        }
-      });
+      void this.runWithButtonLoading(this.winterviewBtn, () => this.#toggleView("winter"));
     });
 
     this.helpBtn = document.createElement("button");
@@ -528,6 +614,11 @@ export class LineaPlot extends HTMLElement {
     this.helpHint.setAttribute("role", "dialog");
     this.helpHint.setAttribute("aria-hidden", "true");
     this.helpHint.innerHTML = i18n.message("linea:measurement-dates:usage");
+    if (this.hasAttribute("activatedrysnowfalllevel")) {
+      // the key "t" is handled by the station view only if activated
+      this.helpHint.innerHTML +=
+        "<br/>" + i18n.message("linea:measurement-dates:usage:drysnowfalllevel");
+    }
 
     const hideHelpHint = () => {
       this.helpHint.classList.remove("visible");
@@ -685,12 +776,24 @@ export class LineaPlot extends HTMLElement {
   }
 
   /**
-   * Loads the lazysrc data of the station view, so that the datepicker offers the full date range
+   * The current view if it shows station data over time (station or dry snowfall level view),
+   * otherwise the station view.
+   */
+  #currentStationView(): StationView | undefined {
+    if (this.view instanceof StationView) {
+      return this.view;
+    }
+    const stationView = this.lineaViews?.get("station");
+    return stationView instanceof StationView ? stationView : undefined;
+  }
+
+  /**
+   * Loads the lazysrc data of the current station view, so that the datepicker offers the full date range
    */
   async #fetchLazySrc() {
-    const stationView = this.lineaViews.get("station");
-    if (stationView instanceof StationView) {
-      if (await this.hasLazySrcs()) {
+    const stationView = this.#currentStationView();
+    if (stationView) {
+      if (await stationView.hasLazySrcs()) {
         await this.runWithButtonLoading(this.daterangeContainer, () => stationView.fetchLazySrc());
       }
       // after the attempt, as a failed lazysrc fetch marks its URL as unavailable
@@ -701,14 +804,14 @@ export class LineaPlot extends HTMLElement {
   #lazySrcHint: HTMLParagraphElement | undefined;
 
   /**
-   * The older data (lazysrc) is only loaded if every station has it, see {@link hasLazySrcs}.
+   * The older data (lazysrc) is only loaded if every station has it, see {@link StationView.hasLazySrcs}.
    * Names the stations without it below the datepicker, if other stations have older data.
    */
   async #updateLazySrcHint(stationView: StationView) {
     const urls = stationView.getDataURLs("lazysrc");
     const available = await Promise.all(urls.map((url) => isDataAvailable(url)));
-    // the stations may have changed in the meantime, see #loadViews
-    if (stationView !== this.lineaViews.get("station")) {
+    // the stations (or the view) may have changed in the meantime, see #loadViews
+    if (stationView !== this.#currentStationView()) {
       return;
     }
     const blocking = available.some(Boolean)
@@ -728,19 +831,6 @@ export class LineaPlot extends HTMLElement {
     this.#lazySrcHint.textContent = i18n
       .message("linea:hint:nohistory")
       .replace("{stations}", () => blocking.join(", "));
-  }
-
-  async hasLazySrcs(): Promise<boolean> {
-    const stationView = this.lineaViews?.get("station");
-    if (!(stationView instanceof StationView)) {
-      return false;
-    }
-    const urls = stationView.getDataURLs("lazysrc");
-    if (!urls.length) {
-      return false;
-    }
-    const available = await Promise.all(urls.map((url) => isDataAvailable(url)));
-    return available.every(Boolean);
   }
 
   #winterProbeSeq = 0;

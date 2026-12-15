@@ -13,6 +13,7 @@ import {
   type ValuesInput,
 } from "../data/station-data";
 import { profileAsync } from "../shared/profiler";
+import { isDataAvailable } from "../data/data-availability";
 
 /**
  * Station View - displays non-winter station data with interactive filtering
@@ -22,18 +23,29 @@ export class StationView extends LineaView {
   private savedEndDate: Temporal.ZonedDateTime | undefined;
   private savedDateFormat: string = "";
   private showSurfaceHoarSeries: boolean = false;
-  private measuredMaxTime: number = -Infinity;
+  protected activateDrySnowfallLevel: boolean = false;
+  protected measuredMaxTime: number = -Infinity;
   private forecastMaxTime: number = -Infinity;
   private forecastLoaded: boolean = false;
   private forecastLoadPromise: Promise<void> | undefined;
-  private forecastOptions: (ForecastOption | undefined)[] = [];
+  protected forecastOptions: (ForecastOption | undefined)[] = [];
 
-  constructor(backgroundColors: string[] = [], lineaplot: LineaPlot) {
-    super(backgroundColors, lineaplot);
+  /**
+   * @param featuresAttribute the attribute of the `linea-plot` with the features (stations) of this view
+   */
+  constructor(backgroundColors: string[] = [], lineaplot: LineaPlot, featuresAttribute?: string) {
+    super(backgroundColors, lineaplot, featuresAttribute);
     this.showSurfaceHoarSeries = this.lineaplot.hasAttribute("showsurfacehoarseries");
+    this.activateDrySnowfallLevel = this.lineaplot.hasAttribute("activatedrysnowfalllevel");
     this.forecastOptions = this.lineaplot.hasAttribute("forecast")
       ? parseForecast(this.lineaplot.getAttribute("forecast"))
       : parseForecastLatLon(this.lineaplot.getAttribute("forecast-latlon"));
+    this.onKeyDown((e) => {
+      if (e.key == "t" && this.activateDrySnowfallLevel) {
+        for (const chart of this.charts) (chart as LineaChart).toggleTemperatureAxisMode?.();
+        return true;
+      }
+    });
   }
 
   /**
@@ -57,6 +69,7 @@ export class StationView extends LineaView {
         this.results.length > 1 ? (this.backgroundColors[i] ?? "#00000000") : "#00000000",
         this.#getForecastOptionForStation(Number(i)),
         this.measurementSelection,
+        this.activateDrySnowfallLevel,
       );
       this.charts.push(lc);
     }
@@ -286,10 +299,22 @@ export class StationView extends LineaView {
     this.filterAndUpdateData(startDate, endDate);
   }
 
+  /**
+   * Whether every station of this view has older data (lazysrc), see {@link fetchLazySrc}.
+   */
+  async hasLazySrcs(): Promise<boolean> {
+    const urls = this.getDataURLs("lazysrc");
+    if (!urls.length) {
+      return false;
+    }
+    const available = await Promise.all(urls.map((url) => isDataAvailable(url)));
+    return available.every(Boolean);
+  }
+
   private lazySrcLoaded = false;
   async fetchLazySrc() {
     if (this.lazySrcLoaded) return;
-    if (!(await this.lineaplot.hasLazySrcs())) return;
+    if (!(await this.hasLazySrcs())) return;
     try {
       await profileAsync("fetchLazySrc", () => this.fetchData("lazysrc"));
     } catch (e) {

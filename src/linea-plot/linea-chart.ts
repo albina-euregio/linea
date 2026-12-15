@@ -8,6 +8,10 @@ import { type ParameterType, type Series, seriesOf, type StationData } from "../
 import { i18n } from "../i18n";
 import { AbstractLineaChart } from "../abstract-linea-chart";
 import { TouchZoom } from "../shared/touch-zoom";
+import {
+  calculateHourlyDrySnowfallLevelSeries,
+  type TemperatureAxisMode,
+} from "./dry-snowfall-level";
 import { MeasurementDatesPlugin, type MeasurementSelection } from "../shared/measurement-dates";
 import { profilerPlugin } from "../shared/profiler";
 import { LineaOptsHelper } from "./linea-opts-helper";
@@ -16,7 +20,9 @@ import type { LineaChartParameter } from "./linea-chart-parameter";
 
 export class LineaChart extends AbstractLineaChart {
   private showSurfaceHoarSeries: boolean;
+  private activateDrySnowfallLevel: boolean;
   private forecastOption: ForecastOption | undefined;
+  private temperatureAxisMode: TemperatureAxisMode = "dewpoint";
 
   private withFreshPlugins(opts: uPlot.Options, name: string): uPlot.Options {
     return {
@@ -39,11 +45,51 @@ export class LineaChart extends AbstractLineaChart {
     backgroundColor: string,
     forecastOption: ForecastOption | undefined,
     measurementSelection: MeasurementSelection,
+    activateDrySnowfallLevel: boolean,
   ) {
     super(backgroundColor, showTitle, result, measurementSelection);
     this.showSurfaceHoarSeries = showSurfaceHoarSeries;
+    this.activateDrySnowfallLevel = activateDrySnowfallLevel;
     this.forecastOption = forecastOption;
+    this.#syncTemperatureAxisModeAttribute();
     this.createPlots().catch((e) => console.error(e));
+  }
+
+  toggleTemperatureAxisMode(): void {
+    this.temperatureAxisMode =
+      this.temperatureAxisMode === "dewpoint" ? "dry-snowfall-level" : "dewpoint";
+    this.#syncTemperatureAxisModeAttribute();
+    this.plots.forEach((plot) => {
+      this.#syncTemperatureAxisSeriesVisibility(plot);
+      // re-apply the (unchanged) x scale, so that the mode-dependent ranges of "y" and "y2"
+      // are recomputed and the dry snowfall level splits line up with the temperature grid
+      const { min, max } = plot.scales.x;
+      if (min != null && max != null) {
+        plot.setScale("x", { min, max });
+      } else {
+        plot.redraw();
+      }
+    });
+  }
+
+  #syncTemperatureAxisModeAttribute(): void {
+    this.dataset.temperatureAxisMode = this.temperatureAxisMode;
+  }
+
+  #syncTemperatureAxisSeriesVisibility(plot: uPlot): void {
+    const drySnowfallShown = this.temperatureAxisMode === "dry-snowfall-level";
+    const drySnowfallLabel = i18n.message("linea:parameter:DSL");
+    const drySnowfallIndex = plot.series.findIndex((series) => series.label === drySnowfallLabel);
+    if (drySnowfallIndex > 0) {
+      plot.setSeries(drySnowfallIndex, { show: drySnowfallShown });
+    }
+    const rows = plot.root.querySelectorAll<HTMLElement>(".u-legend .u-series");
+    rows.forEach((row) => {
+      const labelElement = row.querySelector<HTMLElement>(".u-label").textContent?.trim();
+      if (labelElement === drySnowfallLabel) {
+        row.style.display = drySnowfallShown ? "" : "none";
+      }
+    });
   }
 
   setData(data: StationData) {
@@ -91,8 +137,27 @@ export class LineaChart extends AbstractLineaChart {
       i += 1;
     }
     if (values.TA || values.TD || values.TSS) {
+      const TD =
+        values.TD ??
+        (values.TA && values.RH ? this.#calculateDewPointSeries(values.TA, values.RH) : undefined);
+      const DSL = this.activateDrySnowfallLevel
+        ? calculateHourlyDrySnowfallLevelSeries(
+            timestamps,
+            this.result.altitude,
+            values.TA,
+            values.RH,
+          )
+        : undefined;
       const forecastTd = this.#calculateDewPointSeries(forecastValues?.TA, forecastValues?.RH);
-      const TD = values.TD ?? this.#calculateDewPointSeries(values.TA, values.RH);
+      const forecastDsl = this.activateDrySnowfallLevel
+        ? calculateHourlyDrySnowfallLevelSeries(
+            forecast?.timestamps ?? timestamps,
+            this.result.altitude,
+            forecastValues?.TA,
+            forecastValues?.RH,
+          )
+        : undefined;
+      // same order as the series added in createPlots and addForecastSeries
       this.updateData(
         this.plots[i],
         [
@@ -101,12 +166,15 @@ export class LineaChart extends AbstractLineaChart {
           values.TSS,
           ...(this.showSurfaceHoarSeries && values.TSS ? [data.generateSurfaceHoarData(TD)] : []),
           values.TA,
+          DSL,
         ].concat(
           forecastTd ? [forecastTd] : [],
+          forecastDsl ? [forecastDsl] : [],
           forecastValues?.TA ? [forecastValues.TA] : [],
           band("TA"),
         ),
       );
+      this.#syncTemperatureAxisSeriesVisibility(this.plots[i]);
       i += 1;
     }
     if (values.RH || values.ISWR) {
@@ -181,6 +249,12 @@ export class LineaChart extends AbstractLineaChart {
       const TD =
         this.result.values.TD ??
         this.#calculateDewPointSeries(this.result.values.TA, this.result.values.RH);
+      const DSL = calculateHourlyDrySnowfallLevelSeries(
+        this.result.timestamps,
+        this.result.altitude,
+        this.result.values.TA,
+        this.result.values.RH,
+      );
       const p = new uPlot(
         this.withFreshPlugins(
           {
@@ -209,6 +283,8 @@ export class LineaChart extends AbstractLineaChart {
         this.addSeries(p, opts_TA_TD_TSS.TSS.series, []);
       }
       this.addSeries(p, opts_TA_TD_TSS.TA.series, this.result.values.TA);
+      this.addSeries(p, opts_TA_TD_TSS.DSL.series, DSL ?? []);
+      this.#syncTemperatureAxisSeriesVisibility(p);
       // Forecast series will be added after forecast data is loaded
     }
 
@@ -415,13 +491,26 @@ export class LineaChart extends AbstractLineaChart {
         this.result.forecast.values.TA,
         this.result.forecast.values.RH,
       );
+      // same condition as in setData, otherwise the data does not match the series
+      const forecastDsl = this.activateDrySnowfallLevel
+        ? calculateHourlyDrySnowfallLevelSeries(
+            this.result.forecast.timestamps,
+            this.result.altitude,
+            this.result.forecast.values.TA,
+            this.result.forecast.values.RH,
+          )
+        : undefined;
       if (forecastTd) {
         this.addSeries(plot, opts_TA_TD_TSS.TD.forecast, forecastTd);
+      }
+      if (forecastDsl) {
+        this.addSeries(plot, opts_TA_TD_TSS.DSL.forecast, forecastDsl);
       }
       if (this.result.forecast.values.TA) {
         this.addSeries(plot, opts_TA_TD_TSS.TA.forecast, this.result.forecast.values.TA);
       }
       this.#addForecastBand(plot, opts_TA_TD_TSS.TA, "TA");
+      this.#syncTemperatureAxisSeriesVisibility(plot);
       plotIdx += 1;
     }
 

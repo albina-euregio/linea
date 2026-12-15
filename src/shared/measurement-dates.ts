@@ -532,8 +532,11 @@ export class MeasurementDatesPlugin {
     if (this.u == null) {
       return "n/a";
     }
-    const unit = MeasurementDatesPlugin.resolveUnit(this.u.series[seriesIdx].label as string);
-    const value = this.u.data[seriesIdx][dataIdx2] - this.u.data[seriesIdx][dataIdx1];
+    const unit = this.#seriesUnit(seriesIdx);
+    // the difference of two hourly sums is meaningless, the precipitation in between is wanted
+    const value = this.#isHourlySum(seriesIdx)
+      ? this.#sum(dataIdx1, dataIdx2, seriesIdx)
+      : this.u.data[seriesIdx][dataIdx2] - this.u.data[seriesIdx][dataIdx1];
     return `${i18n.number(value, {}, unit)}`;
   }
 
@@ -554,7 +557,7 @@ export class MeasurementDatesPlugin {
 
     const mid = Math.floor(values.length / 2);
     const median = values.length % 2 === 0 ? (values[mid - 1] + values[mid]) / 2 : values[mid];
-    const unit = MeasurementDatesPlugin.resolveUnit(this.u.series[seriesIdx].label as string);
+    const unit = this.#seriesUnit(seriesIdx);
     return `${i18n.number(median, {}, unit)}`;
   }
 
@@ -573,7 +576,7 @@ export class MeasurementDatesPlugin {
 
     const sum = dataSlice.reduce((acc, val) => acc + val, 0);
     const mean = sum / dataSlice.length;
-    const unit = MeasurementDatesPlugin.resolveUnit(this.u.series[seriesIdx].label as string);
+    const unit = this.#seriesUnit(seriesIdx);
     return `${i18n.number(mean, {}, unit)}`;
   }
 
@@ -591,7 +594,7 @@ export class MeasurementDatesPlugin {
     }
 
     const min = dataSlice.reduce((a, b) => Math.min(a, b));
-    const unit = MeasurementDatesPlugin.resolveUnit(this.u.series[seriesIdx].label as string);
+    const unit = this.#seriesUnit(seriesIdx);
     return `${i18n.number(min, {}, unit)}`;
   }
 
@@ -609,7 +612,7 @@ export class MeasurementDatesPlugin {
     }
 
     const max = dataSlice.reduce((a, b) => Math.max(a, b));
-    const unit = MeasurementDatesPlugin.resolveUnit(this.u.series[seriesIdx].label as string);
+    const unit = this.#seriesUnit(seriesIdx);
     return `${i18n.number(max, {}, unit)}`;
   }
 
@@ -632,7 +635,9 @@ export class MeasurementDatesPlugin {
     const seriesLabel = this.u.series[seriesIdx].label as string;
     const isPSUM = seriesLabel == i18n.message("linea:parameter:PSUM");
     let integral = 0;
-    if (isPSUM) {
+    if (this.#isHourlySum(seriesIdx)) {
+      integral = this.#sum(dataIdx1, dataIdx2, seriesIdx);
+    } else if (isPSUM) {
       for (let i = 1; i < dataSlice.length; i++) {
         const y0 = dataSlice[i - 1];
         const y1 = dataSlice[i];
@@ -659,7 +664,7 @@ export class MeasurementDatesPlugin {
     }
 
     const integralValue = isPSUM ? integral : integral / 3_600_000;
-    const unit = MeasurementDatesPlugin.resolveUnit(seriesLabel);
+    const unit = this.#seriesUnit(seriesIdx);
     const [number, integratedUnit] = MeasurementDatesPlugin.integrateUnit(integralValue, unit);
     return `∫: ${i18n.number(number, {}, integratedUnit)}`;
   }
@@ -723,6 +728,42 @@ export class MeasurementDatesPlugin {
     }
   }
 
+  /**
+   * Whether the series holds hourly sums, e.g. the precipitation of the dry snowfall level view,
+   * which are summed up instead of integrated.
+   */
+  #isHourlySum(seriesIdx: number): boolean {
+    // HOURLY_PSUM_SCALE of opts_DSL, not imported to keep this shared module free of the linea plot options
+    return this.u.series[seriesIdx].scale === "psum-hourly";
+  }
+
+  /** The sum of the (non-missing) values from `dataIdx1` to `dataIdx2` */
+  #sum(dataIdx1: number, dataIdx2: number, seriesIdx: number): number {
+    const dataMinIdx = Math.min(dataIdx1, dataIdx2);
+    const dataMaxIdx = Math.max(dataIdx1, dataIdx2);
+    let sum = 0;
+    for (let i = dataMinIdx; i <= dataMaxIdx; i++) {
+      const value = this.u.data[seriesIdx][i];
+      if (value != null && !Number.isNaN(value)) {
+        sum += value;
+      }
+    }
+    return sum;
+  }
+
+  /**
+   * The unit of the series: by its label, or by its scale for series labelled otherwise
+   * (the dry snowfall level of several stations, labelled with the station names).
+   */
+  #seriesUnit(seriesIdx: number): AnalyzerUnit | "" {
+    const series = this.u.series[seriesIdx];
+    // DSL_SCALE of opts_DSL, not imported to keep this shared module free of the linea plot options
+    if (series.scale === "dsl") {
+      return "m";
+    }
+    return MeasurementDatesPlugin.resolveUnit(series.label as string);
+  }
+
   static resolveUnit(seriesLabel: string): AnalyzerUnit | "" {
     if (
       seriesLabel == i18n.message("linea:parameter:TA") ||
@@ -743,6 +784,8 @@ export class MeasurementDatesPlugin {
       return "%";
     } else if (seriesLabel == i18n.message("linea:parameter:ISWR")) {
       return "W∕m²";
+    } else if (seriesLabel == i18n.message("linea:parameter:DSL")) {
+      return "m";
     } else if (seriesLabel == i18n.message("linea:parameter:DW")) {
       return "°";
     } else if (seriesLabel == i18n.message("linea:parameter:NS")) {

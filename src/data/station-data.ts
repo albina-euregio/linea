@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import type { Unit } from "./units";
 import { alignTimestampsWasm } from "./smet-wasm";
+import { drySnowfallLevel } from "./dry-snowfall-level";
 
 /**
  * Parameter type following the [SMET specification](https://code.wsl.ch/snow-models/meteoio/-/blob/master/doc/SMET_specifications.pdf)
@@ -251,22 +252,12 @@ export class StationData {
   }
 
   /**
-   * Calculates the dry snowfall level series for this station from its air
-   * temperature and relative humidity series. For each timestamp the wet-bulb
-   * temperature is derived from air temperature and relative humidity, and the
-   * dry snowfall level (in m) is the altitude at which the wet-bulb temperature
-   * crosses the rain/snow threshold, anchored at the station altitude.
+   * Calculates the dry snowfall level series (in m) for this station from its air
+   * temperature and relative humidity series, see {@link drySnowfallLevel}.
    *
    * @param tpsyThreshold The wet-bulb temperature threshold (°C) separating
    * rain from snow (precipitation is assumed to be snow below it). Default: 0.3
    * @returns The dry snowfall level data for the charts data
-   *
-   * @see Hofmann, Lehnert, Mitterer (2024): Automated dry-snowfall level
-   * calculation for improved assessment of melt-freeze crusts and associated
-   * faceted weak layers. Proceedings ISSW 2024, Tromsø.
-   * https://arc.lib.montana.edu/snow-science/objects/ISSW2024_P1.7.pdf
-   * @see Threshold wet-bulb temperature ~0.3 °C for the rain/snow transition:
-   * Nature Communications 9, 1148 (2018), https://doi.org/10.1038/s41467-018-03629-7
    */
   generateDrySnowfallLevelData(tpsyThreshold = 0.3): Series {
     if (this.values.DrySnowfallLevel) {
@@ -279,32 +270,8 @@ export class StationData {
       if (ta == null || rh == null || !isFinite(ta) || !isFinite(rh)) {
         return NaN;
       }
-      const tpsy = calculateWetBulb(ta, rh);
-      return Math.round((tpsy - tpsyThreshold) / 0.006 + this.altitude);
+      return Math.round(drySnowfallLevel(ta, rh, this.altitude, tpsyThreshold));
     });
-
-    /**
-     * Calculates the wet-bulb temperature from air temperature and relative
-     * humidity using an empirical second-order polynomial fit (RH in %).
-     *
-     * @param ta Air temperature in °C
-     * @param rh Relative humidity in %
-     * @returns Wet-bulb temperature in °C
-     *
-     * @see Hofmann, Lehnert, Mitterer (2024), Proceedings ISSW 2024, Tromsø.
-     * https://arc.lib.montana.edu/snow-science/objects/ISSW2024_P1.7.pdf
-     * Compare the arctan-based approximation in Stull (2011), J. Appl. Meteor.
-     * Climatol. 50, https://doi.org/10.1175/JAMC-D-11-0143.1
-     */
-    function calculateWetBulb(ta: number, rh: number): number {
-      return (
-        -5.806 +
-        0.672 * ta -
-        0.006 * ta ** 2 +
-        (0.061 + 0.004 * ta + 0.000099 * ta ** 2) * rh +
-        (-0.000033 - 0.000005 * ta - 0.0000001 * ta ** 2) * rh ** 2
-      );
-    }
     return this.values.DrySnowfallLevel;
   }
 }

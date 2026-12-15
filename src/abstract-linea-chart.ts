@@ -36,6 +36,16 @@ export abstract class AbstractLineaChart extends HTMLElement {
     this.result = result;
   }
 
+  /** the default title of an export of this chart, also its label in the chart list of the export */
+  get exportTitle(): string {
+    return `${this.result.station} (${this.result.altitude}m)`;
+  }
+
+  /** the parts of the filename of an export of this chart, joined with `_` */
+  get exportFilenameParts(): string[] {
+    return [this.result.station];
+  }
+
   connectedCallback() {
     this.resizeObserver.observe(this);
     this.resizePlots(this.clientWidth, this.style);
@@ -67,7 +77,7 @@ export abstract class AbstractLineaChart extends HTMLElement {
     }
   }
 
-  protected updateData(plot: uPlot, values: (ArrayLike<number | null> | undefined)[]) {
+  protected updateData(plot: uPlot, values: (ArrayLike<number | null | undefined> | undefined)[]) {
     let data = [] as unknown as [xValues: number[], ...yValues: (number | null | undefined)[][]];
     for (const element of values) {
       data.push(this.#normalizePlotSeriesData(element ?? this.#createNullArray()));
@@ -185,7 +195,11 @@ export abstract class AbstractLineaChart extends HTMLElement {
     );
   }
 
-  addSeries(plot: uPlot, series: uPlot.Series, data: ArrayLike<number | null> | undefined) {
+  addSeries(
+    plot: uPlot,
+    series: uPlot.Series,
+    data: ArrayLike<number | null | undefined> | undefined,
+  ) {
     if (!this.plots.includes(plot)) {
       this.plots.push(plot);
     }

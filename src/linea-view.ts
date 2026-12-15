@@ -36,15 +36,27 @@ export abstract class LineaView {
    */
   readonly measurementSelection = new MeasurementSelection();
   readonly #keyDispatcher = new KeyDispatcher();
+  /**
+   * Whether the iframe and blog exports can rebuild this view: they embed the data in a
+   * `<linea-plot data="…">`, which shows the station (or winter) view.
+   */
+  readonly supportsInteractiveExport: boolean = true;
 
-  constructor(backgroundColors: string[], lineaplot: LineaPlot) {
+  /**
+   * @param featuresAttribute the attribute of the `linea-plot` with the JSON-encoded features (stations) of this view
+   */
+  constructor(
+    backgroundColors: string[],
+    lineaplot: LineaPlot,
+    featuresAttribute: string = LineaPlot.FEATURES,
+  ) {
     this.backgroundColors = backgroundColors;
     this.lineaplot = lineaplot;
     this.dp = lineaplot.dp;
     this.showTitle = lineaplot.hasAttribute("showtitle");
     this.#features = v.parse(
       v.array(FeatureSchema),
-      JSON.parse(this.lineaplot.getAttribute(LineaPlot.FEATURES) ?? "[]"),
+      JSON.parse(this.lineaplot.getAttribute(featuresAttribute) || "[]"),
     );
     this.onKeyDown((e) => this.measurementSelection.handleKeyEvent(e));
   }
@@ -85,6 +97,18 @@ export abstract class LineaView {
    */
   getCharts(): AbstractLineaChart[] {
     return this.charts;
+  }
+
+  /**
+   * The EAWS micro region IDs of the stations of this view, each once, in the order of the stations.
+   * Some providers append the name of the region to its ID (e.g. `AT-07-08 Lechtaler Alpen Mitte`),
+   * only the ID is kept.
+   */
+  getMicroRegionIDs(): string[] {
+    const ids = this.#features
+      .map((f) => f.properties.microRegionID?.trim().split(/\s+/)[0])
+      .filter((id): id is string => !!id);
+    return [...new Set(ids)];
   }
 
   getDataURLsIndex(attribute: "src" | "lazysrc" | "wintersrc"): number {
