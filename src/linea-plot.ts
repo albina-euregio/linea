@@ -614,6 +614,11 @@ export class LineaPlot extends HTMLElement {
     this.helpHint.setAttribute("role", "dialog");
     this.helpHint.setAttribute("aria-hidden", "true");
     this.helpHint.innerHTML = i18n.message("linea:measurement-dates:usage");
+    if (this.hasAttribute("activatedrysnowfalllevel")) {
+      // the key "t" is handled by the station view only if activated
+      this.helpHint.innerHTML +=
+        "<br/>" + i18n.message("linea:measurement-dates:usage:drysnowfalllevel");
+    }
 
     const hideHelpHint = () => {
       this.helpHint.classList.remove("visible");
