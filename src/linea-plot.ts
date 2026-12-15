@@ -379,12 +379,18 @@ export class LineaPlot extends HTMLElement {
         await view.initialize();
       } catch (error: any) {
         console.error(error);
-        if (this.winterviewBtn) {
+        if (viewkey === "winter" && this.winterviewBtn) {
+          // no winter data available
           this.winterviewBtn.style.display = "none";
+        } else {
+          // keep the button, so that loading can be retried
+          this.#showError(i18n.message("linea:error:loadfailed"));
         }
         return;
       }
     }
+    this.#errorMessage?.remove();
+    this.#errorMessage = undefined;
 
     this.view.onSwitchFrom();
     for (const chart of this.view.getCharts()) {
