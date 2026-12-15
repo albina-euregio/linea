@@ -17,9 +17,6 @@
     "./linea": {
       "default": "./dist/linea.mjs"
     },
-    "./aws-stats": {
-      "default": "./dist/aws-stats.mjs"
-    },
     "./providers": {
       "default": "./dist/data/providers.mjs",
       "types": "./dist/data/providers.d.ts"
@@ -27,10 +24,6 @@
     "./listing": {
       "default": "./dist/schema/listing.mjs",
       "types": "./dist/schema/listing.d.ts"
-    },
-    "./aws-stats-plot-config": {
-      "default": "./dist/aws-stats/aws-stats-plot-config.mjs",
-      "types": "./dist/aws-stats/aws-stats-plot-config.d.ts"
     }
   },
   "scripts": {

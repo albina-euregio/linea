@@ -15,11 +15,7 @@ export default defineConfig({
       // https://tsdown.dev/options/dependencies#deps-resolvedepsubpath
       resolveDepSubpath: true,
     },
-    entry: [
-      "src/data/providers.ts",
-      "src/schema/listing.ts",
-      "src/aws-stats/aws-stats-plot-config.ts",
-    ],
+    entry: ["src/data/providers.ts", "src/schema/listing.ts"],
     clean: false,
     // referenced as new URL("./smet.wasm", import.meta.url) by the packed chunks
     copy: ["src/data/smet.wasm"],
@@ -32,7 +28,6 @@ export default defineConfig({
     lib: {
       entry: {
         linea: "./src/main.ts",
-        "aws-stats": "./src/aws-stats/main.ts",
       },
       formats: ["es"],
       fileName: (format, entryName) => `${entryName}.mjs`,
