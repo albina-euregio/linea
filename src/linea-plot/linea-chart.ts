@@ -61,7 +61,14 @@ export class LineaChart extends AbstractLineaChart {
     this.#syncTemperatureAxisModeAttribute();
     this.plots.forEach((plot) => {
       this.#syncTemperatureAxisSeriesVisibility(plot);
-      plot.redraw();
+      // re-apply the (unchanged) x scale, so that the mode-dependent ranges of "y" and "y2"
+      // are recomputed and the dry snowfall level splits line up with the temperature grid
+      const { min, max } = plot.scales.x;
+      if (min != null && max != null) {
+        plot.setScale("x", { min, max });
+      } else {
+        plot.redraw();
+      }
     });
   }
 
