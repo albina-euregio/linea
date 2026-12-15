@@ -248,10 +248,12 @@ Date selection and navigation work as in the station view. There is no forecast 
 ```html
 <linea-plot
   drysnowfalllevelfeatures='[
-    {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.288, 47.180, 2103]},
+    {"type": "Feature", "id": "AXLIZ1",
+     "geometry": {"type": "Point", "coordinates": [11.288, 47.180, 2103]},
      "properties": {"name": "Speicherteich Axamer Lizum", "dataProviderID": "ALBINA",
        "dataURLs": ["https://wiski.tirol.gv.at/lawine/grafiken/smet/woche/AXLIZ1.smet.gz"]}},
-    {"type": "Feature", "geometry": {"type": "Point", "coordinates": [10.488, 47.020, 2491]},
+    {"type": "Feature", "id": "SMAS2",
+     "geometry": {"type": "Point", "coordinates": [10.488, 47.020, 2491]},
      "properties": {"name": "Serfaus Masner", "dataProviderID": "ALBINA",
        "dataURLs": ["https://wiski.tirol.gv.at/lawine/grafiken/smet/woche/SMAS2.smet.gz"]}}
   ]'

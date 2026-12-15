@@ -275,16 +275,23 @@ export class LineaPlot extends HTMLElement {
     this.#lazySrcHint = undefined;
 
     this.lineaViews = new Map();
-    if (!this.hasAttribute("showonlywinter")) {
-      this.lineaViews.set("station", new StationView(this.backgroundColors, this));
-      if (this.#hasFeatures(LineaPlot.DRY_SNOWFALL_LEVEL_FEATURES)) {
-        this.lineaViews.set(
-          "drysnowfalllevel",
-          new DrySnowfallLevelView(this.backgroundColors, this),
-        );
+    try {
+      if (!this.hasAttribute("showonlywinter")) {
+        this.lineaViews.set("station", new StationView(this.backgroundColors, this));
+        if (this.#hasFeatures(LineaPlot.DRY_SNOWFALL_LEVEL_FEATURES)) {
+          this.lineaViews.set(
+            "drysnowfalllevel",
+            new DrySnowfallLevelView(this.backgroundColors, this),
+          );
+        }
       }
+      this.lineaViews.set("winter", new WinterView(this.backgroundColors, this));
+    } catch (error) {
+      // e.g. invalid features, which are parsed in the view constructors
+      console.error(error);
+      this.#showError(i18n.message("linea:error:loadfailed"));
+      return;
     }
-    this.lineaViews.set("winter", new WinterView(this.backgroundColors, this));
 
     if (this.hasAttribute("showonlywinter")) {
       this.view = this.lineaViews.get("winter")!;
