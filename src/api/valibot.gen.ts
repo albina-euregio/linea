@@ -140,23 +140,29 @@ export const vCaamlAvalancheProblem = v.object({
   validTimePeriod: v.optional(vCaamlValidTimePeriod),
 });
 
+export const vCaamlAvalancheBulletinCustomDataTendencyProgression = v.object({
+  dates: v.array(v.pipe(v.string(), v.isoDate())),
+  dangerRatings: v.record(v.string(), v.array(v.nullable(vCaamlDangerRatingValue))),
+});
+
 export const vCaamlAvalancheBulletinCustomDataBulletinPhoto = v.object({
   url: v.string(),
-  copyright: v.optional(v.string()),
-  date: v.optional(v.pipe(v.string(), v.isoDate())),
-  microRegionId: v.optional(v.string()),
-  locationName: v.optional(v.string()),
-  latitude: v.optional(v.number()),
-  longitude: v.optional(v.number()),
+  copyright: v.nullish(v.string()),
+  date: v.nullish(v.pipe(v.string(), v.isoDate())),
+  microRegionId: v.nullish(v.string()),
+  locationName: v.nullish(v.string()),
+  latitude: v.nullish(v.number()),
+  longitude: v.nullish(v.number()),
 });
 
 export const vCaamlAvalancheBulletinCustomDataAlbina = v.object({
   mainDate: v.string(),
-  bulletinPhotos: v.array(vCaamlAvalancheBulletinCustomDataBulletinPhoto),
+  tendencyProgression: v.nullish(vCaamlAvalancheBulletinCustomDataTendencyProgression),
+  bulletinPhotos: v.nullish(v.array(vCaamlAvalancheBulletinCustomDataBulletinPhoto)),
 });
 
 export const vCaamlAvalancheBulletinCustomDataLwdTyrol = v.object({
-  dangerPatterns: v.array(v.string()),
+  dangerPatterns: v.nullish(v.array(v.string())),
 });
 
 export const vCaamlAvalancheBulletinCustomData = v.object({
@@ -640,3 +646,30 @@ export const vDangerSourceVariant = v.intersect([
     looseSnowMoisture: v.optional(vWetness),
   }),
 ]);
+
+/**
+ * The enum contains the ISO 639-1 codes for available languages.
+ */
+export const vLanguageCode = v.picklist(["de", "it", "en", "fr", "es", "ca", "oc", "sl"]);
+
+/**
+ * Date of validity in the format yyyy-MM-dd
+ */
+export const vStaticDate = v.pipe(v.string(), v.isoDate());
+
+/**
+ * Timestamp of the hourly snapshot in the format yyyy-MM-dd_HH-mm
+ */
+export const vStaticDateTime = v.string();
+
+/**
+ * Publication timestamp in the format yyyy-MM-dd_HH-mm-ss
+ */
+export const vStaticPublication = v.string();
+
+/**
+ * Region ID, e.g. `EUREGIO`, `AT-07`, `IT-32-BZ`, `IT-32-TN`
+ */
+export const vStaticRegion = v.string();
+
+export const vStaticLang = vLanguageCode;
