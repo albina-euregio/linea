@@ -274,11 +274,6 @@ export class LineaExportModal extends AbstractExportModal {
     }
     const binary = LineaExportModal.toBinary(html);
 
-    let totalCanvases = 0;
-    this.getCheckedDiagramIndices().forEach((index) => {
-      totalCanvases += this.getCheckedSeriesIndices(index).length;
-    });
-
     const iframeshortcode = `[lineaplotblog height="auto" title="${AbstractExportModal.escapeShortcodeAttribute(exports.title ?? "")}"]data:text/html;base64,${btoa(binary)}[/lineaplotblog]`;
 
     this.exportResult.style.display = "block";
