@@ -1,0 +1,8 @@
+# False positive: the prerelease 0.0.0-next-20260930190945 sorts below the patched 0.97.3,
+# but is built from main after it (0.97.3: 2026-05-25, prerelease: 2026-09-30) and contains the fix.
+# We only generate valibot schemas, not the affected client template (buildClientParams).
+# The prerelease is needed for TypeScript 7 support, see https://github.com/hey-api/hey-api/issues/4235
+[[IgnoredVulns]]
+id = "GHSA-hhx9-57xq-r5rw"
+ignoreUntil = 2027-06-30
+reason = "@hey-api/openapi-ts prerelease 0.0.0-next-20260930190945 is newer than the patched 0.97.3"
