@@ -6,7 +6,56 @@ const forecastParameterValueSchema = v.object({
   data: v.array(v.nullable(v.number())),
 });
 
-export function createGeosphereForecastSchema<const K extends string>(parameters: readonly K[]) {
+type ForecastFeatureSchema<K extends string> = v.ObjectSchema<
+  {
+    readonly type: v.LiteralSchema<"Feature", undefined>;
+    readonly geometry: v.ObjectSchema<
+      {
+        readonly type: v.LiteralSchema<"Point", undefined>;
+        readonly coordinates: v.TupleSchema<
+          [v.NumberSchema<undefined>, v.NumberSchema<undefined>],
+          undefined
+        >;
+      },
+      undefined
+    >;
+    readonly properties: v.ObjectSchema<
+      {
+        readonly parameters: v.ObjectSchema<
+          Record<K, v.OptionalSchema<typeof forecastParameterValueSchema, undefined>>,
+          undefined
+        >;
+      },
+      undefined
+    >;
+  },
+  undefined
+>;
+
+/**
+ * Spelled out, as the declaration of the inferred type would need (unexported) valibot internals
+ * for the generic parameter keys.
+ */
+type GeosphereForecastSchema<K extends string> = v.ObjectSchema<
+  {
+    readonly reference_time: v.StringSchema<undefined>;
+    readonly media_type: v.StringSchema<undefined>;
+    readonly type: v.LiteralSchema<"FeatureCollection", undefined>;
+    readonly version: v.StringSchema<undefined>;
+    readonly timestamps: v.ArraySchema<v.StringSchema<undefined>, undefined>;
+    readonly features: v.SchemaWithPipe<
+      readonly [
+        v.ArraySchema<ForecastFeatureSchema<K>, undefined>,
+        v.MinLengthAction<v.InferOutput<ForecastFeatureSchema<K>>[], 1, undefined>,
+      ]
+    >;
+  },
+  undefined
+>;
+
+export function createGeosphereForecastSchema<const K extends string>(
+  parameters: readonly K[],
+): GeosphereForecastSchema<K> {
   const forecastParametersSchema = v.object(
     Object.fromEntries(
       parameters.map((p) => [p, v.optional(forecastParameterValueSchema)]),
