@@ -6,6 +6,7 @@ import type { AirDatepickerOptions } from "air-datepicker";
 import { fetchGeosphereForecast } from "../data/geosphere-forecast";
 import { parseForecast, parseForecastLatLon, type ForecastOption } from "./forecast-option";
 import {
+  EmptySrcError,
   type ParameterType,
   seriesOf,
   type Series,
@@ -318,7 +319,7 @@ export class StationView extends LineaView {
     try {
       await profileAsync("fetchLazySrc", () => this.fetchData("lazysrc"));
     } catch (e) {
-      if (e !== "Empty src array!") {
+      if (!(e instanceof EmptySrcError)) {
         // keep working with the src data only; the failed URL is marked as unavailable
         console.warn("Failed to fetch lazysrc data", e);
       }

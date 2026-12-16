@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import {
+  EmptySrcError,
   NoDataError,
   type StationData,
   StationDataArray,
@@ -130,7 +131,7 @@ export abstract class LineaView {
   async fetchData(attribute: "src" | "lazysrc" | "wintersrc") {
     const dataURLsIndex = this.getDataURLsIndex(attribute);
     if (this.getDataURLs(attribute).filter(Boolean).length == 0) {
-      throw "Empty src array!";
+      throw new EmptySrcError(`No ${attribute} specified`);
     }
 
     const results = new StationDataArray();

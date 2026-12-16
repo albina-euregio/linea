@@ -276,6 +276,11 @@ export class StationData {
   }
 }
 
+/** thrown if no data source (URL) has been specified for any station */
+export class EmptySrcError extends Error {
+  override name = "EmptySrcError";
+}
+
 /** thrown if the loaded data contains no measurements at all, e.g. an empty SMET file */
 export class NoDataError extends Error {
   override name = "NoDataError";
