@@ -1,5 +1,4 @@
 import { fetchOrThrow } from "./fetchOrThrow";
-import { gunzipIfNeeded } from "./gunzip";
 import { GEOSPHERE_URL, SLF_URL } from "./provider-urls";
 import { type ParameterType, type Units, type ValuesInput, StationData } from "./station-data";
 import { unitTransformer } from "./units";
@@ -46,7 +45,13 @@ export async function fetchSMET(url: string): Promise<StationData> {
     throw new Error();
   }
 
-  const stream = await gunzipIfNeeded(response.body!);
+  let stream = response.body;
+  if (
+    response.headers.get("Content-Type") === "application/gzip" ||
+    response.headers.get("Content-Type") === "application/x-gzip"
+  ) {
+    stream = stream.pipeThrough(new DecompressionStream("gzip"));
+  }
 
   if (await tryLoadSmetWasm()) {
     const bytes = await profileAsync(
