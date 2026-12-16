@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import { FeatureCollectionSchema, type Feature, type FeatureCollection } from "../schema/listing";
 import { fetchOrThrow } from "./fetchOrThrow";
+import { gunzipIfNeeded } from "./gunzip";
 import type { LineaDataProvider, ProviderIdentifier } from "./provider";
 import { fetchSMET } from "./smet-data";
 import type { StationData } from "./station-data";
@@ -14,16 +15,8 @@ export class SmetDataProvider implements LineaDataProvider {
   ) {}
 
   async fetchStationListing(): Promise<FeatureCollection> {
-    let response = await fetchOrThrow(this.geojsonURL);
-    if (
-      response.headers.get("Content-Type") === "application/gzip" ||
-      response.headers.get("Content-Type") === "application/x-gzip"
-    ) {
-      const blob = await response.blob();
-      const stream = blob.stream().pipeThrough(new DecompressionStream("gzip"));
-      response = new Response(stream);
-    }
-    const json = await response.json();
+    const response = await fetchOrThrow(this.geojsonURL);
+    const json = await new Response(await gunzipIfNeeded(response.body!)).json();
 
     const collection = v.parse(FeatureCollectionSchema, this.mapGeoJSON(json));
     collection.features.forEach((f) => {
