@@ -387,3 +387,36 @@ units_multiplier = 1 1 0.01 1 1 1 1 1 1
   const data = await fetchSMET(url);
   expect(data).toMatchSnapshot();
 });
+
+test("parse ÖBB HECH (gzip with Content-Type: application/gz)", async () => {
+  const smet = `SMET 1.2 ASCII
+[HEADER]
+station_id = HECH
+station_name = Hechenberg
+latitude = 47.280603
+longitude = 11.303032
+altitude = 1922.0
+source = ÖBB INFRA-SAE
+nodata = -777
+creation = 2026-12-16T12:13:44Z
+fields = timestamp LF TA TD VW VW_MAX DW
+#parameters = timestamp LF LT TP WG WG.Boe WR
+#units = ISO8601 % K K m/s m/s °
+[DATA]
+2026-12-16T11:50:00Z 41.3 279.15 267.013589756 3.99 5.46 31
+2026-12-16T12:00:00Z 41.6 279.25 267.198348812 3.63 4.89 37
+`;
+  const gzip = new Blob([smet]).stream().pipeThrough(new CompressionStream("gzip"));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() =>
+      Promise.resolve(new Response(gzip, { headers: { "Content-Type": "application/gz" } })),
+    ),
+  );
+  const data = await fetchSMET("https://oebb.infra.tbbm.at/smet/woche/HECH.smet.gz");
+  expect(data.station).toBe("Hechenberg");
+  expect(data.timestamps).toEqual([
+    Date.parse("2026-12-16T11:50:00Z"),
+    Date.parse("2026-12-16T12:00:00Z"),
+  ]);
+});
