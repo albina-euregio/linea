@@ -33,7 +33,7 @@
     "ci": "vp run lint && vp run typecheck && vp run test && vp run build",
     "test": "vp test run",
     "lint": "vp check",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "build": "vp build && vp pack",
     "build:cli": "cd src/cli/ && vp pack",
     "build:wasm": "cargo build --release --target wasm32-unknown-unknown --manifest-path wasm/smet/Cargo.toml && cp wasm/smet/target/wasm32-unknown-unknown/release/smet.wasm src/data/smet.wasm",
@@ -51,7 +51,7 @@
     "@valibot/to-json-schema": "^1.8.1",
     "@xmldom/xmldom": "^0.9.12",
     "jsdom": "^31.3.0",
-    "typescript": "^6.0.3",
+    "tsrs": "7.1.0-rc.1",
     "valibot": "^1.6.0",
     "vite": "catalog:",
     "vite-plus": "catalog:"
