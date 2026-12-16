@@ -10,20 +10,20 @@ import * as v from "valibot";
  * * ,
  * * ) for lists, (
  *
- * ,
- * ===
+ *   ,
+ *   ===
  *
- * ) to (
- * ======
+ *   ) to (
+ *   ======
  *
- * ###### ,
+ *   ###### ,
  *
- * ###### ) for
- * headings and (**,**) for a bold text are allowed.
- * Texts element with highlight and comment for details on the snowpack structure.
- * Texts element with highlight and comment for travel advisory.
- * Texts element with highlight and comment for weather forecast information.
- * Texts element with highlight and comment for weather review information.
+ *   ###### ) for
+ *   headings and (**,**) for a bold text are allowed.
+ *   Texts element with highlight and comment for details on the snowpack structure.
+ *   Texts element with highlight and comment for travel advisory.
+ *   Texts element with highlight and comment for weather forecast information.
+ *   Texts element with highlight and comment for weather review information.
  */
 export const vCaamlTexts = v.object({
   comment: v.optional(v.string()),
@@ -239,22 +239,22 @@ export const vCaamlValidTime = v.object({
  * * ,
  * * ) for lists, (
  *
- * ,
- * ===
+ *   ,
+ *   ===
  *
- * ) to (
- * ======
+ *   ) to (
+ *   ======
  *
- * ###### ,
+ *   ###### ,
  *
- * ###### ) for
- * headings and (**,**) for a bold text are allowed.
- * Texts element with highlight and comment for details on the snowpack structure.
- * Texts element with highlight and comment for travel advisory.
- * Texts element with highlight and comment for weather forecast information.
- * Texts element with highlight and comment for weather review information.
- * Describes the expected tendency of the development of the avalanche situation for a
- * defined time period.
+ *   ###### ) for
+ *   headings and (**,**) for a bold text are allowed.
+ *   Texts element with highlight and comment for details on the snowpack structure.
+ *   Texts element with highlight and comment for travel advisory.
+ *   Texts element with highlight and comment for weather forecast information.
+ *   Texts element with highlight and comment for weather review information.
+ *   Describes the expected tendency of the development of the avalanche situation for a
+ *   defined time period.
  */
 export const vCaamlTendency = v.object({
   comment: v.optional(v.string()),

@@ -46,7 +46,7 @@
     "uplot": "^1.6.32"
   },
   "devDependencies": {
-    "@hey-api/openapi-ts": "^0.99.0",
+    "@hey-api/openapi-ts": "0.0.0-next-20260930190945",
     "@types/node": "^26.6.12",
     "@valibot/to-json-schema": "^1.8.1",
     "@xmldom/xmldom": "^0.9.12",
