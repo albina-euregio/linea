@@ -7,6 +7,19 @@ beforeAll(async () => {
   await tryLoadSmetWasm();
 });
 
+test("minMaxTime skips stations without data", () => {
+  const results = new StationDataArray(
+    new StationData("A", 1000, [3, 4, 5], {}, { TA: [1, 2, 3] }),
+    // an empty SMET file, e.g. KWES2
+    new StationData("B", 2000, [], {}, {}),
+  );
+  expect(results.minMaxTime).toEqual([3, 5]);
+  expect(new StationDataArray(new StationData("B", 2000, [], {}, {})).minMaxTime).toEqual([
+    Infinity,
+    -Infinity,
+  ]);
+});
+
 test("generalize aligns all stations to a common timeline", () => {
   const results = new StationDataArray(
     new StationData("A", 1000, [3, 4, 5], {}, { TA: [1, null, 3], HS: [10, 20, 30] }),

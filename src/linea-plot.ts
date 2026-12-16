@@ -9,6 +9,7 @@ import { StationView } from "./linea-plot/station-view";
 import { DrySnowfallLevelView } from "./linea-plot/dry-snowfall-level-view";
 import { KeyDispatcher, type KeyHandler } from "./shared/key-dispatcher";
 import { isDataAvailable } from "./data/data-availability";
+import { NoDataError } from "./data/station-data";
 
 type LineaViewType = "station" | "winter" | "drysnowfalllevel";
 
@@ -316,6 +317,9 @@ export class LineaPlot extends HTMLElement {
       if (error === "Empty src array!") {
         console.warn("No data to load for the " + this.#getCurrentViewKey() + " view");
         this.#showError(i18n.message("linea:error:nosrc"));
+      } else if (error instanceof NoDataError) {
+        console.warn("No data available for the " + this.#getCurrentViewKey() + " view");
+        this.#showError(i18n.message("linea:error:nodata"));
       } else {
         console.error(error);
         this.#showError(i18n.message("linea:error:loadfailed"));

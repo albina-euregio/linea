@@ -98,5 +98,6 @@
   "linea:forecast": "C-LAEF Forecast (GeoSphere Austria)",
   "linea:error:nosrc": "No data source has been specified for this station.",
   "linea:error:loadfailed": "The station data could not be loaded.",
+  "linea:error:nodata": "The station data does not contain any measurements.",
   "linea:hint:nohistory": "Older data cannot be shown, because it is not available for: {stations}"
 }

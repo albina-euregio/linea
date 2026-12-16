@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import {
+  NoDataError,
   type StationData,
   StationDataArray,
   type Units,
@@ -144,7 +145,7 @@ export abstract class LineaView {
     results.push(...data);
     const detail = { points: data.map((d) => d.timestamps.length) };
     profile(`mergeWith ${attribute}`, () => this.results.mergeWith(results), detail);
-    [this.minTime, this.maxTime] = profile("minMaxTime", () => this.results.minMaxTime);
+    this.#setMinMaxTime();
     profile("updateValidDateInputs", () => this.lineaplot.updateValidDateInputs());
   }
 
@@ -164,8 +165,20 @@ export abstract class LineaView {
     }[] = JSON.parse(this.lineaplot.getAttribute("data") ?? "");
     this.results = StationDataArray.from(results);
     this.results.generalize();
-    [this.minTime, this.maxTime] = this.results.minMaxTime;
+    this.#setMinMaxTime();
     this.lineaplot.updateValidDateInputs();
+  }
+
+  /**
+   * Sets the time range of the data.
+   * @throws {@link NoDataError} if no station has any data, e.g. for empty SMET files
+   */
+  #setMinMaxTime() {
+    const [minTime, maxTime] = profile("minMaxTime", () => this.results.minMaxTime);
+    if (!Number.isFinite(minTime) || !Number.isFinite(maxTime)) {
+      throw new NoDataError("No station has any measurements");
+    }
+    [this.minTime, this.maxTime] = [minTime, maxTime];
   }
 
   /**

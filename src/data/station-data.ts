@@ -276,6 +276,11 @@ export class StationData {
   }
 }
 
+/** thrown if the loaded data contains no measurements at all, e.g. an empty SMET file */
+export class NoDataError extends Error {
+  override name = "NoDataError";
+}
+
 export class StationDataArray extends Array<StationData> {
   static from(
     data: {
@@ -349,10 +354,15 @@ export class StationDataArray extends Array<StationData> {
     this.mergeWith(new StationDataArray());
   }
 
+  /**
+   * The first and last timestamp of all stations. Stations without data (e.g. an empty SMET file)
+   * are skipped; without any data, the range is empty (`Infinity`, `-Infinity`).
+   */
   get minMaxTime(): [number, number] {
+    // slice yields no timestamp for an empty station, unlike at() which yields undefined (NaN)
     return [
-      Math.min(...this.map((v) => v.timestamps.at(0))),
-      Math.max(...this.map((v) => v.timestamps.at(-1))),
+      Math.min(...this.flatMap((v) => v.timestamps.slice(0, 1))),
+      Math.max(...this.flatMap((v) => v.timestamps.slice(-1))),
     ];
   }
 }
